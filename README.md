@@ -4,7 +4,7 @@ Sonar adalah aplikasi web untuk melaporkan fasilitas umum yang rusak (jalan berl
 tersumbat, dan lainnya) sekaligus **mencegah laporan dobel** dan **memastikan laporan lama tidak terlupakan**.
 
 > **Sub-tema 1 — Smart Governance & Public Service** · SDG 16 (target 16.6, 16.7, 16.10)
-> Karya untuk Web Application Competition Techcomfest 2027.
+> Karya untuk Web Application Competition Techcomfest 2027 — *Champions of the Deep*.
 
 - **Aplikasi:** _(tautan Vercel)_
 - **Akun demo petugas:** `petugas@sonar.test` / `SonarDemo2027!`
@@ -43,7 +43,7 @@ Kedalaman dihitung di database saat dibaca (view `report_feed`), jadi selalu ter
 
 ## Teknologi
 
-- **Frontend:** React 19, Vite, Tailwind CSS 4, React Router, Leaflet (peta), lucide-react (ikon)
+- **Frontend:** React 19, Vite, Tailwind CSS 4, React Router, Leaflet + OpenStreetMap (peta), lucide-react (ikon)
 - **Backend:** Supabase — PostgreSQL + **PostGIS** (pencarian radius `ST_DWithin`), Auth (sesi anonim & login petugas), Storage (foto), Realtime
 - **Hosting:** Vercel
 

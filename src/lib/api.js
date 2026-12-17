@@ -16,6 +16,8 @@ function unwrap({ data, error }) {
 export function photoUrl(path) {
   if (!path) return null
   if (/^https?:\/\//.test(path)) return path
+  // Foto data simulasi disajikan sebagai berkas statis aplikasi (public/seed/...).
+  if (path.startsWith('/')) return path
   return supabase.storage.from('photos').getPublicUrl(path).data.publicUrl
 }
 

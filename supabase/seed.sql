@@ -18,6 +18,10 @@ declare
     'jalan','jalan','jalan','jalan','kabel','pohon','drainase','drainase','drainase',
     'penerangan','penerangan','penerangan','sampah','sampah','fasum','fasum','fasum'
   ];
+  -- Foto asli untuk data simulasi: berkas public/seed/<nama>.webp (+ public/seed/thumb/).
+  -- Diisi per kategori, mis. {"jalan": ["jalan-1", "jalan-2"]}. Kategori tanpa foto memakai placeholder.
+  photos constant jsonb := '{}';
+  v_photo text;
   descs text[];
   v_cat text;
   v_desc text;
@@ -63,6 +67,9 @@ begin
         'Paving trotoar terangkat, membahayakan pejalan kaki dan pengguna kursi roda.']
     end;
     v_desc := descs[1 + floor(random() * array_length(descs, 1))::int];
+    -- Pilih foto secara deterministik (tanpa random()) agar sebaran data tetap sama.
+    v_photo := case when jsonb_array_length(coalesce(photos -> v_cat, '[]')) > 0
+      then photos -> v_cat ->> (i % jsonb_array_length(photos -> v_cat)) end;
 
     -- Umur laporan 0,2–60 hari, lebih banyak yang baru.
     v_age := 0.2 + power(random(), 1.6) * 60;
@@ -84,13 +91,15 @@ begin
     v_support := floor(power(random(), 2.2) * 32)::int;
 
     insert into public.reports (category, description, lat, lng, status, support_count,
-                                created_at, processed_at, resolved_at, officer_note, is_demo)
+                                created_at, processed_at, resolved_at, officer_note, is_demo,
+                                photo_path, thumb_path)
     values (v_cat, v_desc,
             center_lat + (random() - 0.5) * 0.02,
             center_lng + (random() - 0.5) * 0.024,
             v_status, v_support, v_created, v_processed, v_resolved,
             case when v_status = 'selesai' then 'Sudah diperbaiki tim lapangan.' end,
-            true)
+            true,
+            '/seed/' || v_photo || '.webp', '/seed/thumb/' || v_photo || '.webp')
     returning id into v_id;
 
     insert into public.status_events (report_id, status, note, actor_name, created_at)
@@ -140,6 +149,14 @@ begin
     (v_id, 'diproses', 'Tim dijadwalkan meninjau lokasi.', officer, now() - interval '20 days'),
     (v_id, 'selesai', 'Lubang sudah ditimbun.', officer, now() - interval '15 days'),
     (v_id, 'dibuka_kembali', 'Hanya ditimbun tanah, setelah hujan berlubang lagi.', 'Warga', now() - interval '9 days');
+
+  -- Laporan tetap di atas (klaster demo & contoh dibuka kembali) memakai foto pertama kategorinya.
+  -- Laporan hasil perulangan sudah berfoto bila kategorinya punya foto, jadi hanya laporan tetap yang kena.
+  update public.reports r
+  set photo_path = '/seed/' || (photos -> r.category ->> 0) || '.webp',
+      thumb_path = '/seed/thumb/' || (photos -> r.category ->> 0) || '.webp'
+  where r.photo_path is null
+    and jsonb_array_length(coalesce(photos -> r.category, '[]')) > 0;
 end;
 $$;
 
