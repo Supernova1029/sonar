@@ -1,18 +1,26 @@
 import L from 'leaflet'
-import { TileLayer } from 'react-leaflet'
+import { useEffect, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { TileLayer, useMap } from 'react-leaflet'
 import { ZONES, zoneIndex, zoneOf, formatDepth } from './depth.js'
 
 // Titik awal peta: Tembalang, Semarang.
 export const DEFAULT_CENTER = [-7.0525, 110.4378]
 export const SCAN_RADIUS = 100 // meter
 
+// Tile resmi OpenStreetMap: gratis tanpa API key (wajib mencantumkan atribusi).
+// Warnanya diredam lewat CSS (.sonar-tiles) supaya pin kedalaman tetap menonjol.
 export function BaseTiles() {
+  const map = useMap()
+  useEffect(() => {
+    map.attributionControl?.setPrefix('<a href="https://leafletjs.com">Leaflet</a>')
+  }, [map])
   return (
     <TileLayer
-      url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-      subdomains="abcd"
-      maxZoom={20}
-      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+      url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+      maxZoom={19}
+      className="sonar-tiles"
+      attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     />
   )
 }
@@ -51,29 +59,40 @@ export const meIcon = L.divIcon({
 })
 
 export function ZoneLegend({ className = '' }) {
+  const [open, setOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches)
   return (
     <div
       className={`rounded-xl bg-white/95 p-2.5 text-[11px] shadow-md ring-1 ring-line backdrop-blur ${className}`}
       aria-label="Legenda zona kedalaman"
     >
-      <p className="mb-1.5 font-semibold text-ink">Kedalaman laporan</p>
-      <ul className="space-y-1">
-        {ZONES.map((z, i) => (
-          <li key={z.id} className="flex items-center gap-2 text-ink-2">
-            <span
-              className="inline-block rounded-full ring-2 ring-white"
-              style={{ background: z.color, width: PIN_SIZES[i] / 2 + 4, height: PIN_SIZES[i] / 2 + 4 }}
-              aria-hidden="true"
-            />
-            <span className="font-medium text-ink">{z.short}</span>
-            <span className="ml-auto pl-2 font-mono">{z.max === Infinity ? `≥ ${formatDepth(z.min)}` : `< ${formatDepth(z.max)}`}</span>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-3 font-semibold text-ink"
+      >
+        Kedalaman laporan
+        <ChevronDown className={`size-3.5 text-ink-2 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul className="mt-1.5 space-y-1">
+          {ZONES.map((z, i) => (
+            <li key={z.id} className="flex items-center gap-2 text-ink-2">
+              <span
+                className="inline-block rounded-full ring-2 ring-white"
+                style={{ background: z.color, width: PIN_SIZES[i] / 2 + 4, height: PIN_SIZES[i] / 2 + 4 }}
+                aria-hidden="true"
+              />
+              <span className="font-medium text-ink">{z.short}</span>
+              <span className="ml-auto pl-2 font-mono">{z.max === Infinity ? `≥ ${formatDepth(z.min)}` : `< ${formatDepth(z.max)}`}</span>
+            </li>
+          ))}
+          <li className="flex items-center gap-2 text-ink-2">
+            <span className="inline-block size-3 rounded-full border-2 border-st-good bg-white" aria-hidden="true" />
+            <span className="font-medium text-ink">Selesai</span>
           </li>
-        ))}
-        <li className="flex items-center gap-2 text-ink-2">
-          <span className="inline-block size-3 rounded-full border-2 border-st-good bg-white" aria-hidden="true" />
-          <span className="font-medium text-ink">Selesai</span>
-        </li>
-      </ul>
+        </ul>
+      )}
     </div>
   )
 }

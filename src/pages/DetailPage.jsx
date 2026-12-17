@@ -80,7 +80,7 @@ export default function DetailPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
           <Card className="overflow-hidden">
-            {r.proof_path ? (
+            {r.proof_path && r.status === 'selesai' ? (
               <BeforeAfter report={r} />
             ) : (
               <ReportPhoto path={r.photo_path} category={r.category} alt={`Foto ${r.category_label}`} className="aspect-[4/3] w-full" large />

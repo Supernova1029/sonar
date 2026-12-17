@@ -9,6 +9,18 @@ export const supabase = createClient(url || 'http://localhost:54321', key || 'be
   auth: { persistSession: true, autoRefreshToken: true },
 })
 
+// Petugas memakai klien & penyimpanan sesi sendiri, jadi login petugas di
+// perangkat yang sama tidak menghapus identitas anonim warga (Laporanku tetap ada).
+let officerClient = null
+export function getOfficerClient() {
+  if (!officerClient) {
+    officerClient = createClient(url || 'http://localhost:54321', key || 'belum-dikonfigurasi', {
+      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'sonar-petugas-auth' },
+    })
+  }
+  return officerClient
+}
+
 export async function getSession() {
   const { data } = await supabase.auth.getSession()
   return data.session

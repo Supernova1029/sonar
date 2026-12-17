@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import L from 'leaflet'
 import { Circle, MapContainer, Marker, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
 import { ArrowRight, Camera, Check, CircleCheck, LocateFixed, Radar, ThumbsUp, Users, X } from 'lucide-react'
 import { CATEGORIES, CategoryIcon } from '../lib/categories.jsx'
 import { BaseTiles, DEFAULT_CENTER, SCAN_RADIUS, meIcon, pinIcon } from '../lib/map.jsx'
-import { createReport, sonarScan, supportReport, uploadPhoto } from '../lib/api.js'
+import { createReport, myRelations, sonarScan, supportReport, uploadPhoto } from '../lib/api.js'
 import { ensureSession } from '../lib/supabase.js'
 import { compressPhoto } from '../lib/image.js'
 import { formatDistance, nf, timeAgo } from '../lib/format.js'
@@ -28,17 +28,31 @@ export default function ReportPage() {
   const [supported, setSupported] = useState(null)
   const [done, setDone] = useState(null)
 
-  const locate = useCallback(() => {
+  // Di layar kecil hasil Sonar muncul di bawah kategori: gulir otomatis ke sana.
+  const panelRef = useRef(null)
+  useEffect(() => {
+    if (phase !== 'decide' && phase !== 'form') return
+    if (!window.matchMedia('(max-width: 1023px)').matches) return
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    panelRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
+  }, [phase])
+
+  // true bila warga sudah menandai titik sendiri: hasil GPS yang datang belakangan tidak boleh menimpanya.
+  const userPinned = useRef(false)
+
+  const locate = useCallback((fromButton = false) => {
     if (!('geolocation' in navigator)) {
       setGeo('denied')
       return
     }
+    if (fromButton) userPinned.current = false
     setGeo('locating')
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        setGeo('ok')
+        if (userPinned.current) return
         setPin({ lat: pos.coords.latitude, lng: pos.coords.longitude })
         setAccuracy(pos.coords.accuracy)
-        setGeo('ok')
       },
       () => setGeo('denied'),
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
@@ -76,6 +90,7 @@ export default function ReportPage() {
   }, [pin, category])
 
   function movePin(latlng) {
+    userPinned.current = true
     setPin({ lat: latlng.lat, lng: latlng.lng })
     setAccuracy(null)
   }
@@ -156,7 +171,7 @@ export default function ReportPage() {
               <MapStatus pin={pin} geo={geo} accuracy={accuracy} scan={scan} category={category} />
             </div>
             <div className="absolute bottom-6 left-3 z-[1000]">
-              <Button size="sm" variant="ghost" onClick={locate} loading={geo === 'locating'} className="shadow-md">
+              <Button size="sm" variant="ghost" onClick={() => locate(true)} loading={geo === 'locating'} className="shadow-md">
                 <LocateFixed className="size-4" aria-hidden="true" />
                 Lokasiku
               </Button>
@@ -194,29 +209,31 @@ export default function ReportPage() {
 
           {scan.state === 'error' && <ErrorNote error={scan.error} onRetry={() => setPin((p) => (p ? { ...p } : p))} />}
 
-          {phase === 'decide' && (
-            <DecidePanel
-              results={scan.results}
-              category={category}
-              onSupported={(r) => {
-                setSupported(r)
-                setPhase('supported')
-              }}
-              onContinue={() => setPhase('form')}
-            />
-          )}
+          <div ref={panelRef} className="scroll-mt-20 empty:hidden">
+            {phase === 'decide' && (
+              <DecidePanel
+                results={scan.results}
+                category={category}
+                onSupported={(r) => {
+                  setSupported(r)
+                  setPhase('supported')
+                }}
+                onContinue={() => setPhase('form')}
+              />
+            )}
 
-          {phase === 'form' && (
-            <ReportForm
-              pin={pin}
-              category={category}
-              firstHere={scan.results.length === 0}
-              onDone={(res) => {
-                setDone(res)
-                setPhase('done')
-              }}
-            />
-          )}
+            {phase === 'form' && (
+              <ReportForm
+                pin={pin}
+                category={category}
+                firstHere={scan.results.length === 0}
+                onDone={(res) => {
+                  setDone(res)
+                  setPhase('done')
+                }}
+              />
+            )}
+          </div>
 
           {phase === 'setup' && scan.state !== 'scanning' && (
             <p className="rounded-xl bg-white p-4 text-sm text-ink-2 ring-1 ring-line">
@@ -281,7 +298,7 @@ function SonarPulse({ center, active }) {
 
 function MapStatus({ pin, geo, accuracy, scan }) {
   let text = null
-  if (geo === 'locating') text = 'Mencari lokasimu…'
+  if (!pin && geo === 'locating') text = 'Mencari lokasimu… atau ketuk peta.'
   else if (!pin && geo === 'denied') text = 'Izin lokasi tidak tersedia — ketuk peta untuk menandai titik.'
   else if (!pin) text = 'Ketuk peta untuk menandai titik kerusakan.'
   else if (scan.state === 'scanning') text = `Memindai radius ${SCAN_RADIUS} m…`
@@ -302,6 +319,17 @@ function MapStatus({ pin, geo, accuracy, scan }) {
 function DecidePanel({ results, category, onSupported, onContinue }) {
   const [busyId, setBusyId] = useState(null)
   const [error, setError] = useState(null)
+  // Laporan yang sudah dikirim/didukung dari perangkat ini tidak perlu didukung lagi.
+  const [relations, setRelations] = useState(() => new Map())
+  useEffect(() => {
+    let active = true
+    myRelations()
+      .then((m) => active && setRelations(m))
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [results])
 
   async function support(r) {
     setBusyId(r.id)
@@ -361,10 +389,17 @@ function DecidePanel({ results, category, onSupported, onContinue }) {
               </div>
             </div>
             <div className="mt-3 flex gap-2">
-              <Button size="sm" variant="sonar" className="flex-1" loading={busyId === r.id} disabled={!!busyId} onClick={() => support(r)}>
-                <ThumbsUp className="size-4" aria-hidden="true" />
-                Dukung — ini kerusakan yang sama
-              </Button>
+              {relations.has(r.id) ? (
+                <span className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl bg-sonar-400/15 text-sm font-semibold text-sonar-700">
+                  <Check className="size-4" aria-hidden="true" />
+                  {relations.get(r.id) === 'pelapor' ? 'Ini laporanmu' : 'Sudah kamu dukung'}
+                </span>
+              ) : (
+                <Button size="sm" variant="sonar" className="flex-1" loading={busyId === r.id} disabled={!!busyId} onClick={() => support(r)}>
+                  <ThumbsUp className="size-4" aria-hidden="true" />
+                  Dukung — ini kerusakan yang sama
+                </Button>
+              )}
               <Button size="sm" variant="ghost" to={`/laporan/${r.code}`}>
                 Lihat
               </Button>

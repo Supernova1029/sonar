@@ -49,12 +49,13 @@ export async function sonarScan(lat, lng, radius = 100) {
   return unwrap(await supabase.rpc('sonar_scan', { p_lat: lat, p_lng: lng, p_radius: radius }))
 }
 
-export async function uploadPhoto(blob, kind) {
-  const session = await ensureSession()
+export async function uploadPhoto(blob, kind, client = supabase) {
+  const session = client === supabase ? await ensureSession() : (await client.auth.getSession()).data.session
+  if (!session) throw new Error('Sesi berakhir. Silakan masuk lagi.')
   const ext = blob.type === 'image/webp' ? 'webp' : 'jpg'
   const path = `${session.user.id}/${kind}-${crypto.randomUUID()}.${ext}`
   unwrap(
-    await supabase.storage
+    await client.storage
       .from('photos')
       .upload(path, blob, { contentType: blob.type, cacheControl: '31536000', upsert: false }),
   )
@@ -98,9 +99,9 @@ export async function myRelations() {
   return map
 }
 
-export async function updateStatus(reportId, status, note, proofPath) {
+export async function updateStatus(reportId, status, note, proofPath, client = supabase) {
   unwrap(
-    await supabase.rpc('update_status', {
+    await client.rpc('update_status', {
       p_report_id: reportId,
       p_status: status,
       p_note: note || null,
@@ -109,7 +110,7 @@ export async function updateStatus(reportId, status, note, proofPath) {
   )
 }
 
-export async function checkOfficer() {
-  const { data, error } = await supabase.rpc('is_officer')
+export async function checkOfficer(client = supabase) {
+  const { data, error } = await client.rpc('is_officer')
   return !error && data === true
 }

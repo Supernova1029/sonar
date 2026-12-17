@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { Camera, CircleCheck, KeyRound, LogOut, ShieldCheck, Users, Wrench, X } from 'lucide-react'
-import { supabase } from '../lib/supabase.js'
+import { getOfficerClient } from '../lib/supabase.js'
 import { checkOfficer, fetchFeed, updateStatus, uploadPhoto } from '../lib/api.js'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { compressPhoto } from '../lib/image.js'
@@ -12,6 +12,8 @@ import { DEMO_OFFICER } from '../config.js'
 import { Button, Card, EmptyState, ErrorNote, SonarLoader } from '../components/ui.jsx'
 import { ZoneBadge } from '../components/badges.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
+
+const officer = getOfficerClient()
 
 export default function OfficerPage() {
   // checking | guest | officer | not-officer
@@ -24,12 +26,12 @@ export default function OfficerPage() {
         if (active) setState({ status: 'guest', email: null })
         return
       }
-      const ok = await checkOfficer()
+      const ok = await checkOfficer(officer)
       if (active) setState({ status: ok ? 'officer' : 'not-officer', email: session.user.email })
     }
-    supabase.auth.getSession().then(({ data }) => evaluate(data.session))
+    officer.auth.getSession().then(({ data }) => evaluate(data.session))
     // Jangan memanggil Supabase langsung di dalam callback auth (bisa deadlock): tunda sejenak.
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = officer.auth.onAuthStateChange((_event, session) => {
       setTimeout(() => evaluate(session), 0)
     })
     return () => {
@@ -55,7 +57,7 @@ function LoginForm({ notOfficer }) {
     e.preventDefault()
     setBusy(true)
     setError(null)
-    const { error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    const { error: err } = await officer.auth.signInWithPassword({ email: email.trim(), password })
     if (err) setError(err)
     setBusy(false)
   }
@@ -72,7 +74,7 @@ function LoginForm({ notOfficer }) {
         {notOfficer && (
           <div className="mt-4 rounded-xl bg-[#fff6dc] p-3 text-sm text-[#7a5300]">
             Akun ini bukan akun petugas.{' '}
-            <button type="button" className="font-semibold underline" onClick={() => supabase.auth.signOut()}>
+            <button type="button" className="font-semibold underline" onClick={() => officer.auth.signOut({ scope: 'local' })}>
               Keluar
             </button>
           </div>
@@ -167,7 +169,7 @@ function Dashboard({ email }) {
         </div>
         <div className="flex items-center gap-2">
           <span className="hidden text-xs text-ink-2 sm:inline">{email}</span>
-          <Button size="sm" variant="ghost" onClick={() => supabase.auth.signOut()}>
+          <Button size="sm" variant="ghost" onClick={() => officer.auth.signOut({ scope: 'local' })}>
             <LogOut className="size-4" aria-hidden="true" />
             Keluar
           </Button>
@@ -299,9 +301,9 @@ function ActionModal({ report, status, onClose, onDone }) {
       if (finishing) {
         if (!photo) throw new Error('Foto bukti penanganan wajib diunggah.')
         const { full } = await compressPhoto(photo)
-        proofPath = await uploadPhoto(full, 'bukti')
+        proofPath = await uploadPhoto(full, 'bukti', officer)
       }
-      await updateStatus(report.id, status, note, proofPath)
+      await updateStatus(report.id, status, note, proofPath, officer)
       onDone()
     } catch (err) {
       setError(err)

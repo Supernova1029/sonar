@@ -64,6 +64,8 @@
 
 /* ---------- Peta (Leaflet) ---------- */
 .leaflet-container { font-family: inherit; background: #e9eef2; }
+/* Basemap OSM diredam (abu-abu terang) agar warna zona kedalaman yang membawa informasi. */
+.sonar-tiles { filter: grayscale(0.9) brightness(1.06) contrast(0.88); }
 .leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: 0 8px 24px rgb(6 26 46 / 0.18); }
 .leaflet-popup-content { margin: 12px; font-size: 13px; line-height: 1.4; }
 .leaflet-tooltip.sonar-distance {

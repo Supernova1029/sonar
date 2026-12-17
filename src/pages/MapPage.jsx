@@ -48,7 +48,7 @@ export default function MapPage() {
   const hasDemo = (data ?? []).some((r) => r.is_demo)
 
   return (
-    <div className="flex flex-1 flex-col md:h-[calc(100dvh-3.5rem)] md:flex-row">
+    <div className="flex flex-1 flex-col md:h-[calc(100dvh-3.5rem)] md:flex-none md:flex-row">
       <section className="relative h-[52dvh] shrink-0 md:order-2 md:h-auto md:flex-1" aria-label="Peta laporan">
         <MapContainer center={DEFAULT_CENTER} zoom={15} zoomControl={false} className="h-full w-full">
           <BaseTiles />

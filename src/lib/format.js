@@ -27,7 +27,8 @@ export function formatDate(date) {
 export function formatDays(days) {
   if (days == null || Number.isNaN(Number(days))) return '—'
   const d = Number(days)
-  if (d < 1) return `${Math.max(1, Math.round(d * 24))} jam`
+  if (d < 1 / 24) return "< 1 jam"
+  if (d < 1) return `${Math.round(d * 24)} jam`
   return `${nf1.format(d)} hari`
 }
 
