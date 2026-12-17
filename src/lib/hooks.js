@@ -54,3 +54,16 @@ export function useRealtimeReports(onChange) {
 export function wait(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms))
 }
+
+// true selama media query cocok (mis. layar sempit), ikut berubah saat jendela diubah ukurannya.
+export function useMediaQuery(query) {
+  const [match, setMatch] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(query)
+    const onChange = () => setMatch(mq.matches)
+    onChange()
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [query])
+  return match
+}

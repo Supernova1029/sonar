@@ -1,15 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { ChevronRight } from 'lucide-react'
 import { fetchFeed } from '../lib/api.js'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
-import { CATEGORIES, CategoryIcon } from '../lib/categories.jsx'
-import { ZONES, zoneOf } from '../lib/depth.js'
+import { CATEGORIES } from '../lib/categories.jsx'
+import { ZONES, formatDepth, zoneOf } from '../lib/depth.js'
 import { formatDays, nf, timeAgo } from '../lib/format.js'
-import { Card, ErrorNote, SectionTitle, SonarLoader } from '../components/ui.jsx'
-import { SimTag, ZoneBadge } from '../components/badges.jsx'
+import { ErrorNote, SonarLoader } from '../components/ui.jsx'
+import { SimTag } from '../components/badges.jsx'
 
-const BAR_COLOR = '#0f766e' // satu seri → satu warna (kontras 5,5:1 di latar putih)
+// Satu seri → satu warna netral. Biru laut dipakai khusus untuk kedalaman.
+const BAR_COLOR = '#24394a'
 
 function mean(xs) {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null
@@ -25,6 +25,7 @@ function computeStats(rows) {
   })
     .filter((c) => c.n > 0)
     .sort((a, b) => b.avg - a.avg)
+  const deep = zoneCounts.slice(2).reduce((n, z) => n + z.count, 0)
   return {
     total: rows.length,
     active: active.length,
@@ -33,6 +34,7 @@ function computeStats(rows) {
     avgDays: mean(done.map((r) => Number(r.days_open))),
     supports: rows.reduce((s, r) => s + (r.support_count || 0), 0),
     zoneCounts,
+    deepShare: active.length ? Math.round((deep / active.length) * 100) : 0,
     perCategory,
     deepest: [...active].sort((a, b) => b.depth_m - a.depth_m).slice(0, 5),
     recent: [...done].sort((a, b) => new Date(b.resolved_at) - new Date(a.resolved_at)).slice(0, 5),
@@ -44,17 +46,25 @@ export default function StatsPage() {
   const { data, error, loading, reload } = useAsync(fetchFeed, [])
   useRealtimeReports(() => reload(true))
   const s = useMemo(() => computeStats(data ?? []), [data])
+  const ready = !loading && !error
+
+  const headline = !ready
+    ? 'Seberapa cepat laporan warga ditangani?'
+    : s.avgDays == null
+      ? 'Belum ada laporan yang selesai ditangani.'
+      : `Rata-rata ${formatDays(s.avgDays)} sampai laporan warga ditangani.`
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6 md:py-10">
-      <SectionTitle eyebrow="Pantau publik" title="Seberapa cepat laporan warga ditangani?">
-        Semua angka dihitung langsung dari laporan dan bisa dilihat siapa pun, tanpa login.
-      </SectionTitle>
-      {s.hasDemo && (
-        <p className="mt-3 flex items-center gap-2 text-xs text-ink-2">
-          <SimTag /> Termasuk data simulasi untuk demo.
-        </p>
-      )}
+    <div className="mx-auto w-full max-w-[1240px] px-4 py-8 md:px-6 md:py-12">
+      <h1 className="max-w-[20ch] text-[40px] leading-[1.02] font-bold md:text-[60px]">{headline}</h1>
+      <p className="mt-4 max-w-[42rem] text-[17px] text-ink-2">
+        Dihitung langsung dari laporan warga dan bisa diperiksa siapa pun, tanpa login.{' '}
+        {s.hasDemo && (
+          <span className="whitespace-nowrap">
+            <SimTag /> termasuk data demo.
+          </span>
+        )}
+      </p>
 
       {loading ? (
         <SonarLoader />
@@ -62,53 +72,74 @@ export default function StatsPage() {
         <ErrorNote className="mt-6" error={error} onRetry={() => reload()} />
       ) : (
         <>
-          <dl className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Tile label="Total laporan" value={nf.format(s.total)} sub={`${nf.format(s.done)} sudah selesai`} />
-            <Tile label="Belum selesai" value={nf.format(s.active)} sub={`${nf.format(s.processing)} sedang diproses`} />
-            <Tile
-              label="Rata-rata waktu penanganan"
-              value={s.avgDays == null ? '—' : formatDays(s.avgDays)}
-              sub="dari laporan masuk sampai selesai"
-            />
-            <Tile label="Dukungan warga" value={nf.format(s.supports)} sub="pengganti laporan dobel" />
+          <dl className="mt-10 grid grid-cols-2 border-t-2 border-ink md:grid-cols-4">
+            <Figure value={nf.format(s.total)} label="laporan masuk" />
+            <Figure value={nf.format(s.active)} label={`belum selesai, ${nf.format(s.processing)} sedang diproses`} />
+            <Figure value={nf.format(s.done)} label="selesai dengan foto bukti" />
+            <Figure value={nf.format(s.supports)} label="dukungan warga, pengganti laporan dobel" />
           </dl>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <Card className="p-5">
-              <h2 className="font-bold">Sebaran laporan aktif per zona</h2>
-              <p className="mt-1 text-sm text-ink-2">Makin banyak di zona dalam, makin besar tunggakan penanganan.</p>
+          <div className="mt-16 grid gap-x-16 gap-y-14 lg:grid-cols-2">
+            <section>
+              <h2 className="text-[28px] leading-[1.1] font-bold md:text-[32px]">
+                {s.active ? `${s.deepShare}% laporan aktif sudah tenggelam ke zona dalam` : 'Tidak ada laporan aktif'}
+              </h2>
+              <p className="mt-2 text-[16px] text-ink-2">
+                Zona Tengah Malam dan Abisal. Makin banyak laporan di sana, makin besar tunggakan penanganan.
+              </p>
               <ZoneDistribution zones={s.zoneCounts} total={s.active} />
-            </Card>
-            <Card className="p-5">
-              <h2 className="font-bold">Rata-rata waktu penanganan per kategori</h2>
-              <p className="mt-1 text-sm text-ink-2">Dihitung dari laporan berstatus Selesai.</p>
+            </section>
+            <section>
+              <h2 className="text-[28px] leading-[1.1] font-bold md:text-[32px]">
+                {s.perCategory.length ? `${s.perCategory[0].short} paling lama ditangani` : 'Waktu penanganan per kategori'}
+              </h2>
+              <p className="mt-2 text-[16px] text-ink-2">Rata-rata hari dari laporan masuk sampai selesai, per kategori.</p>
               <CategoryBars rows={s.perCategory} />
-            </Card>
+            </section>
           </div>
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-2">
-            <Card className="p-5">
-              <h2 className="font-bold">Paling dalam saat ini</h2>
-              <p className="mt-1 text-sm text-ink-2">Paling lama dibiarkan atau paling banyak didukung — seharusnya ditangani lebih dulu.</p>
-              <ol className="mt-4 divide-y divide-line">
-                {s.deepest.map((r, i) => (
-                  <ReportRow key={r.id} report={r} rank={i + 1} meta={<ZoneBadge depth={r.depth_m} />} />
-                ))}
+          <div className="mt-16 grid gap-x-16 gap-y-14 lg:grid-cols-2">
+            <section>
+              <h2 className="text-[28px] leading-[1.1] font-bold md:text-[32px]">Paling dalam saat ini</h2>
+              <p className="mt-2 text-[16px] text-ink-2">Paling lama dibiarkan atau paling banyak didukung, seharusnya ditangani lebih dulu.</p>
+              <ol className="mt-5 border-t border-ink">
+                {s.deepest.map((r, i) => {
+                  const z = zoneOf(r.depth_m)
+                  return (
+                    <Row
+                      key={r.id}
+                      to={`/laporan/${r.code}`}
+                      rank={i + 1}
+                      title={r.category_label}
+                      sub={`dibiarkan ${formatDays(r.days_open)} · ${1 + r.support_count} warga`}
+                      value={formatDepth(r.depth_m)}
+                      valueSub={
+                        <span className="inline-flex items-center gap-1.5">
+                          <span className="size-2.5 rounded-[2px]" style={{ background: z.color }} aria-hidden="true" />
+                          {z.short}
+                        </span>
+                      }
+                    />
+                  )
+                })}
               </ol>
-            </Card>
-            <Card className="p-5">
-              <h2 className="font-bold">Baru diselesaikan</h2>
-              <p className="mt-1 text-sm text-ink-2">Lengkap dengan lama penanganan sejak dilaporkan.</p>
-              <ol className="mt-4 divide-y divide-line">
+            </section>
+            <section>
+              <h2 className="text-[28px] leading-[1.1] font-bold md:text-[32px]">Baru diselesaikan</h2>
+              <p className="mt-2 text-[16px] text-ink-2">Lengkap dengan lama penanganan sejak dilaporkan.</p>
+              <ol className="mt-5 border-t border-ink">
                 {s.recent.map((r) => (
-                  <ReportRow
+                  <Row
                     key={r.id}
-                    report={r}
-                    meta={<span className="text-xs text-ink-2">ditangani dalam {formatDays(r.days_open)} · {timeAgo(r.resolved_at)}</span>}
+                    to={`/laporan/${r.code}`}
+                    title={r.category_label}
+                    sub={`selesai ${timeAgo(r.resolved_at)}`}
+                    value={formatDays(r.days_open)}
+                    valueSub="lama penanganan"
                   />
                 ))}
               </ol>
-            </Card>
+            </section>
           </div>
         </>
       )}
@@ -116,38 +147,40 @@ export default function StatsPage() {
   )
 }
 
-function Tile({ label, value, sub }) {
+function Figure({ value, label }) {
   return (
-    <Card className="p-4">
-      <dt className="text-xs font-medium text-ink-2">{label}</dt>
-      <dd className="mt-1 text-2xl font-extrabold tracking-tight md:text-3xl">{value}</dd>
-      {sub && <dd className="mt-0.5 text-xs text-ink-2">{sub}</dd>}
-    </Card>
+    <div className="flex flex-col-reverse justify-end border-b border-line py-5 pr-4 md:border-b-0 md:pl-6 md:first:pl-0 md:[&:not(:first-child)]:border-l">
+      <dt className="mt-2 text-[15px] text-ink-2">{label}</dt>
+      <dd className="font-display text-[48px] leading-none font-bold tabular-nums md:text-[60px]">{value}</dd>
+    </div>
   )
 }
 
-// Batang bertumpuk tunggal dengan jeda 2 px antarsegmen + legenda berangka.
+// Satu batang bertumpuk (jeda 2 px antarsegmen) + label di bawah tiap zona.
 function ZoneDistribution({ zones, total }) {
-  if (!total) return <p className="mt-4 text-sm text-ink-2">Tidak ada laporan aktif.</p>
+  if (!total) return null
   return (
-    <div className="mt-5">
-      <div className="flex h-4 gap-[2px] overflow-hidden rounded-[4px]" role="img" aria-label="Sebaran laporan aktif per zona">
+    <div className="mt-6">
+      <div className="flex h-12 gap-[2px]" role="img" aria-label="Sebaran laporan aktif per zona">
         {zones
           .filter((z) => z.count > 0)
           .map((z) => (
             <div
               key={z.id}
-              style={{ width: `${(z.count / total) * 100}%`, background: z.color }}
+              className="flex items-center justify-center font-display text-[18px] font-semibold first:rounded-l-[4px] last:rounded-r-[4px]"
+              style={{ width: `${(z.count / total) * 100}%`, background: z.color, color: z.ink }}
               title={`${z.name}: ${z.count} laporan`}
-            />
+            >
+              {z.count / total >= 0.07 ? nf.format(z.count) : ''}
+            </div>
           ))}
       </div>
-      <ul className="mt-4 grid grid-cols-2 gap-3 text-sm">
+      <ul className="mt-4 flex flex-wrap gap-x-7 gap-y-2 text-[15px]">
         {zones.map((z) => (
-          <li key={z.id} className="flex items-center gap-2">
-            <span className="size-3 shrink-0 rounded-sm" style={{ background: z.color }} aria-hidden="true" />
-            <span className="text-ink-2">{z.short}</span>
-            <span className="ml-auto font-semibold tabular-nums">{nf.format(z.count)}</span>
+          <li key={z.id} className="flex items-baseline gap-2 whitespace-nowrap">
+            <span className="size-3 shrink-0 translate-y-px rounded-[2px]" style={{ background: z.color }} aria-hidden="true" />
+            <span>{z.short}</span>
+            <span className="font-semibold tabular-nums">{nf.format(z.count)}</span>
           </li>
         ))}
       </ul>
@@ -157,37 +190,32 @@ function ZoneDistribution({ zones, total }) {
 
 function CategoryBars({ rows }) {
   const [hover, setHover] = useState(null)
-  if (!rows.length) return <p className="mt-4 text-sm text-ink-2">Belum ada laporan yang selesai.</p>
+  if (!rows.length) return <p className="mt-4 text-[15px] text-ink-2">Belum ada laporan yang selesai.</p>
   const max = Math.max(...rows.map((r) => r.avg))
   return (
-    <ul className="mt-5 space-y-3">
+    <ul className="mt-6 space-y-3">
       {rows.map((r) => (
         <li
           key={r.id}
-          className="group relative"
+          className="relative grid grid-cols-[120px_minmax(0,1fr)_72px] items-center gap-3 outline-offset-4 sm:grid-cols-[150px_minmax(0,1fr)_80px]"
           onMouseEnter={() => setHover(r.id)}
           onMouseLeave={() => setHover(null)}
           onFocus={() => setHover(r.id)}
           onBlur={() => setHover(null)}
           tabIndex={0}
         >
-          <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="flex items-center gap-2 text-ink">
-              <CategoryIcon id={r.id} className="size-4 text-ink-2" />
-              {r.short}
-            </span>
-            <span className="font-semibold tabular-nums">{formatDays(r.avg)}</span>
-          </div>
-          <div className="mt-1.5 h-2.5 rounded-[4px] bg-foam">
-            <div
-              className="h-full rounded-r-[4px] transition-opacity"
-              style={{ width: `${Math.max(3, (r.avg / max) * 100)}%`, background: BAR_COLOR, opacity: hover && hover !== r.id ? 0.45 : 1 }}
+          <span className="truncate text-[15px]">{r.short}</span>
+          <span className="h-3.5">
+            <span
+              className="block h-full rounded-r-[4px] transition-opacity"
+              style={{ width: `${Math.max(3, (r.avg / max) * 100)}%`, background: BAR_COLOR, opacity: hover && hover !== r.id ? 0.4 : 1 }}
             />
-          </div>
+          </span>
+          <span className="text-right font-display text-[18px] font-semibold tabular-nums">{formatDays(r.avg)}</span>
           {hover === r.id && (
-            <div className="pointer-events-none absolute -top-9 right-0 z-10 rounded-lg bg-abyss-900 px-2.5 py-1.5 text-xs text-white shadow-lg">
-              {r.label}: rata-rata {formatDays(r.avg)} · {nf.format(r.n)} laporan selesai
-            </div>
+            <span className="pointer-events-none absolute -top-9 right-0 z-10 rounded-[4px] bg-ink px-2.5 py-1.5 text-[13px] text-white">
+              {r.label}: rata-rata {formatDays(r.avg)} dari {nf.format(r.n)} laporan selesai
+            </span>
           )}
         </li>
       ))}
@@ -195,17 +223,23 @@ function CategoryBars({ rows }) {
   )
 }
 
-function ReportRow({ report: r, rank, meta }) {
+function Row({ to, rank, title, sub, value, valueSub }) {
   return (
     <li>
-      <Link to={`/laporan/${r.code}`} className="flex items-center gap-3 py-2.5 hover:bg-foam">
-        {rank && <span className="w-5 font-mono text-xs text-ink-2">{rank}</span>}
-        <CategoryIcon id={r.category} className="size-5 shrink-0 text-abyss-700" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">{r.category_label}</p>
-          <div className="mt-0.5">{meta}</div>
-        </div>
-        <ChevronRight className="size-4 text-ink-2" aria-hidden="true" />
+      <Link
+        to={to}
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-line py-3 transition-colors hover:bg-foam data-[rank]:grid-cols-[28px_minmax(0,1fr)_auto]"
+        data-rank={rank ? '' : undefined}
+      >
+        {rank && <span className="font-display text-[22px] font-semibold text-ink-2 tabular-nums">{rank}</span>}
+        <span className="min-w-0">
+          <span className="block truncate text-[16px] font-semibold">{title}</span>
+          <span className="block text-[14px] text-ink-2">{sub}</span>
+        </span>
+        <span className="text-right">
+          <span className="block font-display text-[22px] leading-tight font-semibold tabular-nums">{value}</span>
+          <span className="block text-[13px] text-ink-2">{valueSub}</span>
+        </span>
       </Link>
     </li>
   )

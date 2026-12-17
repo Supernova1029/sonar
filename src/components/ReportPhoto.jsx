@@ -9,13 +9,13 @@ export default function ReportPhoto({ path, category, alt = '', className = '', 
   if (!src || failed) {
     return (
       <div
-        className={`grid place-items-center bg-[linear-gradient(160deg,#dbeafe,#84b9f3_55%,#338ced)] text-abyss-800 ${className}`}
+        className={`grid place-items-center bg-foam text-ink-2 ${className}`}
         role="img"
         aria-label={alt || 'Foto belum tersedia'}
       >
         <div className="flex flex-col items-center gap-1">
-          <CategoryIcon id={category} className={large ? 'size-12 opacity-80' : 'size-6 opacity-80'} />
-          {large && <span className="text-xs font-semibold opacity-80">Foto belum tersedia</span>}
+          <CategoryIcon id={category} className={large ? 'size-10' : 'size-6'} />
+          {large && <span className="text-[14px]">Foto belum tersedia</span>}
         </div>
       </div>
     )

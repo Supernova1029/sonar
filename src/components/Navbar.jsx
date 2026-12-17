@@ -3,46 +3,48 @@ import { Activity, FileText, House, Map as MapIcon, Plus } from 'lucide-react'
 import Logo from './Logo.jsx'
 
 const LINKS = [
-  { to: '/peta', label: 'Peta', icon: MapIcon },
-  { to: '/pantau', label: 'Pantau', icon: Activity },
-  { to: '/laporanku', label: 'Laporanku', icon: FileText },
+  { to: '/peta', label: 'Peta laporan' },
+  { to: '/pantau', label: 'Pantau penanganan' },
+  { to: '/laporanku', label: 'Laporanku' },
 ]
 
 export default function Navbar() {
   return (
     <>
-      <header className="sticky top-0 z-[1100] bg-abyss-900/95 text-white backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4">
-          <Link to="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
-            <Logo className="size-7" />
-            Sonar
+      <header className="sticky top-0 z-[1100] border-b border-line bg-white">
+        <div className="mx-auto flex h-14 max-w-[1240px] items-stretch gap-8 px-4 md:px-6">
+          <Link to="/" className="flex items-center gap-2" aria-label="Sonar, ke beranda">
+            <Logo className="size-8" />
+            <span className="font-display text-[27px] leading-none font-bold">Sonar</span>
           </Link>
-          <nav className="hidden items-center gap-1 text-sm md:flex" aria-label="Navigasi utama">
+          <nav className="hidden items-stretch gap-6 md:flex" aria-label="Navigasi utama">
             {LINKS.map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}
                 className={({ isActive }) =>
-                  `rounded-lg px-3 py-1.5 font-medium transition-colors ${isActive ? 'bg-white/10 text-white' : 'text-white/65 hover:text-white'}`
+                  `flex items-center border-b-[3px] pt-[3px] text-[16px] font-medium transition-colors ${
+                    isActive ? 'border-sonar-400 text-ink' : 'border-transparent text-ink-2 hover:text-ink'
+                  }`
                 }
               >
                 {l.label}
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-5">
             <NavLink
               to="/petugas"
-              className={({ isActive }) => `hidden text-sm sm:inline ${isActive ? 'text-white' : 'text-white/55 hover:text-white'}`}
+              className={({ isActive }) => `hidden text-[15px] sm:inline ${isActive ? 'font-semibold text-ink' : 'text-ink-2 hover:text-ink'}`}
             >
-              Petugas
+              Masuk petugas
             </NavLink>
             <Link
               to="/lapor"
-              className="hidden h-9 items-center gap-1.5 rounded-xl bg-sonar-400 px-3 text-sm font-bold text-abyss-950 transition-colors hover:bg-sonar-300 md:inline-flex"
+              className="hidden h-10 items-center gap-1.5 rounded-md bg-sonar-400 px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-sonar-500 md:inline-flex"
             >
               <Plus className="size-4" aria-hidden="true" />
-              Lapor
+              Laporkan kerusakan
             </Link>
           </div>
         </div>
@@ -50,16 +52,18 @@ export default function Navbar() {
 
       {/* Navigasi bawah untuk HP: warga melapor dari lapangan */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-[1100] grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-[1100] grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Navigasi"
       >
         <BottomLink to="/" icon={House} label="Beranda" end />
         <BottomLink to="/peta" icon={MapIcon} label="Peta" />
-        <NavLink to="/lapor" className="flex flex-col items-center justify-center" aria-label="Lapor kerusakan">
-          <span className="-mt-5 grid size-13 place-items-center rounded-2xl bg-sonar-400 text-abyss-950 shadow-lg shadow-sonar-500/30 ring-4 ring-white">
-            <Plus className="size-6" aria-hidden="true" />
-          </span>
-          <span className="mt-0.5 text-[11px] font-semibold text-ink">Lapor</span>
+        <NavLink
+          to="/lapor"
+          className="m-1.5 flex flex-col items-center justify-center gap-0.5 rounded-md bg-sonar-400 text-ink"
+          aria-label="Laporkan kerusakan"
+        >
+          <Plus className="size-6" strokeWidth={2.5} aria-hidden="true" />
+          <span className="text-[12px] font-bold">Lapor</span>
         </NavLink>
         <BottomLink to="/pantau" icon={Activity} label="Pantau" />
         <BottomLink to="/laporanku" icon={FileText} label="Laporanku" />
@@ -74,15 +78,11 @@ function BottomLink({ to, icon: Icon, label, end }) {
       to={to}
       end={end}
       className={({ isActive }) =>
-        `flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium ${isActive ? 'text-abyss-900' : 'text-ink-2'}`
+        `flex h-16 flex-col items-center justify-center gap-1 text-[12px] ${isActive ? 'font-semibold text-ink' : 'font-medium text-ink-2'}`
       }
     >
-      {({ isActive }) => (
-        <>
-          <Icon className={`size-5 ${isActive ? 'text-sonar-700' : ''}`} aria-hidden="true" />
-          {label}
-        </>
-      )}
+      <Icon className="size-5" aria-hidden="true" />
+      {label}
     </NavLink>
   )
 }

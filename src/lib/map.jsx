@@ -62,20 +62,20 @@ export function ZoneLegend({ className = '' }) {
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches)
   return (
     <div
-      className={`rounded-xl bg-white/95 p-2.5 text-[11px] shadow-md ring-1 ring-line backdrop-blur ${className}`}
+      className={`rounded-md border border-ink/15 bg-white p-3 text-[13px] ${className}`}
       aria-label="Legenda zona kedalaman"
     >
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 font-semibold text-ink"
+        className="flex w-full items-center justify-between gap-4 text-[14px] font-semibold text-ink"
       >
         Kedalaman laporan
         <ChevronDown className={`size-3.5 text-ink-2 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
-        <ul className="mt-1.5 space-y-1">
+        <ul className="mt-2 space-y-1.5">
           {ZONES.map((z, i) => (
             <li key={z.id} className="flex items-center gap-2 text-ink-2">
               <span
@@ -84,7 +84,7 @@ export function ZoneLegend({ className = '' }) {
                 aria-hidden="true"
               />
               <span className="font-medium text-ink">{z.short}</span>
-              <span className="ml-auto pl-2 font-mono">{z.max === Infinity ? `≥ ${formatDepth(z.min)}` : `< ${formatDepth(z.max)}`}</span>
+              <span className="ml-auto pl-3 tabular-nums">{z.max === Infinity ? `≥ ${formatDepth(z.min)}` : `< ${formatDepth(z.max)}`}</span>
             </li>
           ))}
           <li className="flex items-center gap-2 text-ink-2">

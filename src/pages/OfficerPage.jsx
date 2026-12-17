@@ -1,15 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { Camera, CircleCheck, KeyRound, LogOut, ShieldCheck, Users, Wrench, X } from 'lucide-react'
+import { Camera, CircleCheck, KeyRound, LogOut, Users, Wrench, X } from 'lucide-react'
 import { getOfficerClient } from '../lib/supabase.js'
 import { checkOfficer, fetchFeed, updateStatus, uploadPhoto } from '../lib/api.js'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { compressPhoto } from '../lib/image.js'
-import { CategoryIcon } from '../lib/categories.jsx'
-import { zoneOf } from '../lib/depth.js'
 import { formatDays, nf, timeAgo } from '../lib/format.js'
 import { DEMO_OFFICER } from '../config.js'
-import { Button, Card, EmptyState, ErrorNote, SonarLoader } from '../components/ui.jsx'
+import { Button, EmptyState, ErrorNote, SonarLoader, inputClass } from '../components/ui.jsx'
 import { ZoneBadge } from '../components/badges.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
 
@@ -63,16 +61,13 @@ function LoginForm({ notOfficer }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-10">
-      <Card className="p-6">
-        <span className="grid size-11 place-items-center rounded-xl bg-abyss-900 text-sonar-300">
-          <ShieldCheck className="size-6" aria-hidden="true" />
-        </span>
-        <h1 className="mt-4 text-xl font-extrabold">Masuk petugas</h1>
-        <p className="mt-1 text-sm text-ink-2">Untuk petugas yang memperbarui status penanganan laporan warga.</p>
+    <div className="mx-auto w-full max-w-[480px] px-4 py-12 md:py-16">
+      <div>
+        <h1 className="text-[44px] leading-[1.02] font-bold">Masuk petugas</h1>
+        <p className="mt-2 text-[17px] text-ink-2">Untuk petugas yang memperbarui status penanganan laporan warga.</p>
 
         {notOfficer && (
-          <div className="mt-4 rounded-xl bg-[#fff6dc] p-3 text-sm text-[#7a5300]">
+          <div className="mt-5 rounded-md bg-[#fff1c2] p-3 text-[15px] text-[#6b4a00]">
             Akun ini bukan akun petugas.{' '}
             <button type="button" className="font-semibold underline" onClick={() => officer.auth.signOut({ scope: 'local' })}>
               Keluar
@@ -80,7 +75,7 @@ function LoginForm({ notOfficer }) {
           </div>
         )}
 
-        <form onSubmit={submit} className="mt-5 space-y-3">
+        <form onSubmit={submit} className="mt-8 space-y-4">
           <Field label="Email" type="email" value={email} onChange={setEmail} autoComplete="username" />
           <Field label="Kata sandi" type="password" value={password} onChange={setPassword} autoComplete="current-password" />
           {error && <ErrorNote error={error} />}
@@ -89,12 +84,12 @@ function LoginForm({ notOfficer }) {
           </Button>
         </form>
 
-        <div className="mt-5 rounded-xl bg-foam p-4 text-sm ring-1 ring-line">
+        <div className="mt-8 rounded-md border border-dashed border-ink/30 p-4 text-[15px]">
           <p className="flex items-center gap-2 font-semibold">
-            <KeyRound className="size-4 text-sonar-700" aria-hidden="true" />
+            <KeyRound className="size-4 text-ink" aria-hidden="true" />
             Akun demo untuk juri
           </p>
-          <p className="mt-1 font-mono text-xs text-ink-2">
+          <p className="mt-1.5 font-mono text-[13px] text-ink-2">
             {DEMO_OFFICER.email}
             <br />
             {DEMO_OFFICER.password}
@@ -111,7 +106,7 @@ function LoginForm({ notOfficer }) {
             Isi otomatis
           </Button>
         </div>
-      </Card>
+      </div>
     </div>
   )
 }
@@ -119,12 +114,12 @@ function LoginForm({ notOfficer }) {
 function Field({ label, value, onChange, ...props }) {
   return (
     <label className="block">
-      <span className="text-sm font-semibold">{label}</span>
+      <span className="text-[15px] font-semibold">{label}</span>
       <input
         required
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1.5 h-11 w-full rounded-xl bg-foam px-3 text-sm ring-1 ring-line focus:bg-white focus:ring-2 focus:ring-sonar-400 focus:outline-none"
+        className={`${inputClass} mt-1.5 h-11`}
         {...props}
       />
     </label>
@@ -158,17 +153,16 @@ function Dashboard({ email }) {
   }, [data, tab])
 
   return (
-    <div className="mx-auto w-full max-w-5xl px-4 py-6 md:py-8">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <div className="mx-auto w-full max-w-[1100px] px-4 py-8 md:px-6 md:py-12">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-bold tracking-[0.14em] text-sonar-700 uppercase">Dasbor petugas</p>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight md:text-3xl">Antrean penanganan</h1>
-          <p className="mt-1 max-w-2xl text-sm text-ink-2">
-            Diurutkan dari laporan paling dalam — yang paling lama dibiarkan dan paling banyak didukung warga ada di atas.
+          <h1 className="text-[40px] leading-[1.02] font-bold md:text-[52px]">Antrean penanganan</h1>
+          <p className="mt-2 max-w-2xl text-[17px] text-ink-2">
+            Diurutkan dari laporan paling dalam: yang paling lama dibiarkan dan paling banyak didukung warga ada di atas.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="hidden text-xs text-ink-2 sm:inline">{email}</span>
+        <div className="flex items-center gap-3">
+          <span className="hidden text-[14px] text-ink-2 sm:inline">{email}</span>
           <Button size="sm" variant="ghost" onClick={() => officer.auth.signOut({ scope: 'local' })}>
             <LogOut className="size-4" aria-hidden="true" />
             Keluar
@@ -176,23 +170,23 @@ function Dashboard({ email }) {
         </div>
       </header>
 
-      <div className="mt-5 flex gap-1.5 overflow-x-auto" role="group" aria-label="Status laporan">
+      <div className="mt-8 inline-flex max-w-full overflow-x-auto rounded-md border border-ink/25 p-0.5" role="group" aria-label="Status laporan">
         {TABS.map((t) => (
           <button
             key={t.id}
             type="button"
             aria-pressed={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`rounded-full px-3.5 py-2 text-sm font-semibold whitespace-nowrap ring-1 transition-colors ${
-              tab === t.id ? 'bg-abyss-900 text-white ring-abyss-900' : 'bg-white text-ink-2 ring-line hover:text-ink'
+            className={`h-9 rounded-[4px] px-3.5 text-[15px] font-semibold whitespace-nowrap transition-colors ${
+              tab === t.id ? 'bg-ink text-white' : 'text-ink-2 hover:text-ink'
             }`}
           >
-            {t.label} <span className="ml-1 font-mono text-xs opacity-75">{nf.format(counts[t.id] ?? 0)}</span>
+            {t.label} <span className="ml-1 tabular-nums opacity-70">{nf.format(counts[t.id] ?? 0)}</span>
           </button>
         ))}
       </div>
 
-      <Card className="mt-4 overflow-hidden">
+      <div className="mt-5 border-t-2 border-ink">
         {loading ? (
           <SonarLoader />
         ) : error ? (
@@ -202,13 +196,13 @@ function Dashboard({ email }) {
         ) : rows.length === 0 ? (
           <EmptyState icon={CircleCheck} title="Antrean kosong" text="Tidak ada laporan di tahap ini." />
         ) : (
-          <ul className="divide-y divide-line">
+          <ul>
             {rows.map((r) => (
               <QueueRow key={r.id} report={r} onAction={(status) => setAction({ report: r, status })} />
             ))}
           </ul>
         )}
-      </Card>
+      </div>
 
       {action && (
         <ActionModal
@@ -226,19 +220,16 @@ function Dashboard({ email }) {
 }
 
 function QueueRow({ report: r, onAction }) {
-  const zone = zoneOf(r.depth_m)
   return (
-    <li className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
+    <li className="flex flex-col gap-3 border-b border-line py-4 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 gap-3">
-        <span className="w-1.5 shrink-0 self-stretch rounded-full" style={{ background: r.status === 'selesai' ? '#0aac23' : zone.color }} aria-hidden="true" />
-        <ReportPhoto path={r.thumb_path || r.photo_path} category={r.category} className="size-14 shrink-0 rounded-lg" />
+        <ReportPhoto path={r.thumb_path || r.photo_path} category={r.category} className="size-14 shrink-0 rounded-md" />
         <div className="min-w-0 flex-1">
-          <Link to={`/laporan/${r.code}`} className="flex items-center gap-1.5 text-sm font-semibold hover:underline">
-            <CategoryIcon id={r.category} className="size-4 shrink-0 text-abyss-700" />
-            <span className="truncate">{r.category_label}</span>
+          <Link to={`/laporan/${r.code}`} className="block truncate text-[16px] font-semibold hover:underline">
+            {r.category_label}
           </Link>
-          <p className="line-clamp-1 text-xs text-ink-2">{r.description || 'Tanpa keterangan'}</p>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-2">
+          <p className="line-clamp-1 text-[14px] text-ink-2">{r.description || 'Tanpa keterangan'}</p>
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-ink-2">
             <span className="font-mono">{r.code}</span>
             {r.status !== 'selesai' && <ZoneBadge depth={r.depth_m} />}
             <span className="inline-flex items-center gap-1">
@@ -246,7 +237,7 @@ function QueueRow({ report: r, onAction }) {
               {1 + r.support_count}
             </span>
             <span>{r.status === 'selesai' ? `selesai dalam ${formatDays(r.days_open)}` : `masuk ${timeAgo(r.created_at)}`}</span>
-            {r.reopen_count > 0 && <span className="font-semibold text-[#c25a26]">dibuka kembali ×{r.reopen_count}</span>}
+            {r.reopen_count > 0 && <span className="font-semibold text-[#a8481a]">dibuka kembali ×{r.reopen_count}</span>}
           </div>
         </div>
       </div>
@@ -258,7 +249,7 @@ function QueueRow({ report: r, onAction }) {
           </Button>
         )}
         {r.status !== 'selesai' && (
-          <Button size="sm" onClick={() => onAction('selesai')}>
+          <Button size="sm" variant="ink" onClick={() => onAction('selesai')}>
             <CircleCheck className="size-4" aria-hidden="true" />
             Tandai selesai
           </Button>
@@ -314,56 +305,56 @@ function ActionModal({ report, status, onClose, onDone }) {
 
   return (
     <div
-      className="fixed inset-0 z-[2000] flex items-end justify-center bg-abyss-950/60 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[2000] flex items-end justify-center bg-ink/60 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="action-title"
     >
-      <Card as="form" onSubmit={submit} className="w-full max-w-lg rounded-b-none p-5 sm:rounded-2xl">
+      <form onSubmit={submit} className="w-full max-w-lg rounded-t-lg bg-white p-5 sm:rounded-lg md:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="action-title" className="text-lg font-extrabold">
+            <h2 id="action-title" className="text-[30px] leading-tight font-bold">
               {finishing ? 'Tandai selesai' : 'Mulai proses'}
             </h2>
-            <p className="text-sm text-ink-2">
+            <p className="text-[15px] text-ink-2">
               {report.category_label} · <span className="font-mono">{report.code}</span>
             </p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg p-1.5 text-ink-2 hover:bg-foam" aria-label="Tutup">
+          <button type="button" onClick={onClose} className="rounded-md p-1.5 text-ink-2 hover:bg-foam" aria-label="Tutup">
             <X className="size-5" aria-hidden="true" />
           </button>
         </div>
 
         {finishing && (
           <div className="mt-4">
-            <span className="text-sm font-semibold">
+            <span className="text-[15px] font-semibold">
               Foto bukti penanganan <span className="text-danger">*</span>
             </span>
             {preview ? (
-              <div className="relative mt-2 overflow-hidden rounded-xl">
+              <div className="relative mt-2 overflow-hidden rounded-md">
                 <img src={preview} alt="Pratinjau foto bukti" className="max-h-56 w-full object-cover" />
                 <button
                   type="button"
                   onClick={() => setPhoto(null)}
-                  className="absolute top-2 right-2 rounded-full bg-abyss-900/80 p-1.5 text-white"
+                  className="absolute top-2 right-2 rounded-[4px] bg-ink/80 p-1.5 text-white"
                   aria-label="Hapus foto"
                 >
                   <X className="size-4" aria-hidden="true" />
                 </button>
               </div>
             ) : (
-              <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line bg-foam px-4 py-6 text-sm text-ink-2 hover:border-sonar-400">
-                <Camera className="size-5 text-abyss-700" aria-hidden="true" />
+              <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-ink/25 bg-white px-4 py-6 text-[15px] text-ink-2 hover:border-ink">
+                <Camera className="size-5 text-ink" aria-hidden="true" />
                 Ambil atau pilih foto sesudah perbaikan
                 <input type="file" accept="image/*" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
               </label>
             )}
-            <p className="mt-1.5 text-xs text-ink-2">Foto ini tampil ke publik sebagai bukti, berdampingan dengan foto laporan warga.</p>
+            <p className="mt-1.5 text-[13px] text-ink-2">Foto ini tampil ke publik sebagai bukti, berdampingan dengan foto laporan warga.</p>
           </div>
         )}
 
         <label className="mt-4 block">
-          <span className="text-sm font-semibold">
+          <span className="text-[15px] font-semibold">
             Catatan untuk warga <span className="font-normal text-ink-2">(opsional)</span>
           </span>
           <textarea
@@ -372,7 +363,7 @@ function ActionModal({ report, status, onClose, onDone }) {
             maxLength={500}
             rows={3}
             placeholder={finishing ? 'Contoh: lubang sudah ditambal aspal panas.' : 'Contoh: tim dijadwalkan ke lokasi besok pagi.'}
-            className="mt-1.5 w-full rounded-xl bg-foam p-3 text-sm ring-1 ring-line focus:bg-white focus:ring-2 focus:ring-sonar-400 focus:outline-none"
+            className={`${inputClass} mt-1.5 py-2.5`}
           />
         </label>
 
@@ -386,7 +377,7 @@ function ActionModal({ report, status, onClose, onDone }) {
             Batal
           </Button>
         </div>
-      </Card>
+      </form>
     </div>
   )
 }

@@ -2,15 +2,14 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import L from 'leaflet'
 import { Circle, MapContainer, Marker } from 'react-leaflet'
-import { ArrowLeft, Check, Gauge, RotateCcw, SearchX, ThumbsUp, Users } from 'lucide-react'
+import { ArrowLeft, Check, RotateCcw, SearchX, ThumbsUp, Users } from 'lucide-react'
 import { fetchEvents, fetchReport, myRelations, photoUrl, reopenReport, supportReport } from '../lib/api.js'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { BaseTiles, SCAN_RADIUS, pinIcon } from '../lib/map.jsx'
-import { CategoryIcon } from '../lib/categories.jsx'
 import { STATUS, STATUS_FLOW, StatusBadge } from '../lib/status.jsx'
-import { depthBreakdown, formatDepth, zoneOf } from '../lib/depth.js'
+import { ZONES, depthBreakdown, formatDepth, zoneIndex } from '../lib/depth.js'
 import { errorMessage, formatDate, formatDays, nf, timeAgo } from '../lib/format.js'
-import { Button, Card, EmptyState, ErrorNote, SonarLoader } from '../components/ui.jsx'
+import { Button, EmptyState, ErrorNote, SonarLoader, inputClass } from '../components/ui.jsx'
 import { CodeChip, SimTag } from '../components/badges.jsx'
 import DepthMeter from '../components/DepthMeter.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
@@ -50,104 +49,99 @@ export default function DetailPage() {
 
   const { report: r, events, relation } = data
   const refresh = () => reload(true)
+  const done = r.status === 'selesai'
 
   return (
     <Page>
-      <Link to="/peta" className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink">
+      <Link to="/peta" className="inline-flex items-center gap-1.5 text-[15px] text-ink-2 hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden="true" />
         Peta laporan
       </Link>
 
-      <header className="mt-3 flex flex-wrap items-start justify-between gap-4">
+      <header className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 border-b-2 border-ink pb-6">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <CodeChip code={r.code} />
             <StatusBadge status={r.status} />
             {r.reopen_count > 0 && <StatusBadge status="dibuka_kembali" />}
             {r.is_demo && <SimTag />}
           </div>
-          <h1 className="mt-2 flex items-center gap-2 text-2xl font-extrabold tracking-tight md:text-3xl">
-            <CategoryIcon id={r.category} className="size-7 shrink-0 text-abyss-700" />
-            {r.category_label}
-          </h1>
-          <p className="mt-1 text-sm text-ink-2">
+          <h1 className="mt-3 text-[40px] leading-[1.02] font-bold md:text-[56px]">{r.category_label}</h1>
+          <p className="mt-2 text-[16px] text-ink-2">
             Dilaporkan {timeAgo(r.created_at)} · {formatDate(r.created_at)}
           </p>
         </div>
         <SupportAction report={r} relation={relation} onDone={refresh} />
       </header>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-        <div className="space-y-6">
-          <Card className="overflow-hidden">
-            {r.proof_path && r.status === 'selesai' ? (
+      <div className="mt-8 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+          <div className="overflow-hidden rounded-lg">
+            {r.proof_path && done ? (
               <BeforeAfter report={r} />
             ) : (
-              <ReportPhoto path={r.photo_path} category={r.category} alt={`Foto ${r.category_label}`} className="aspect-[4/3] w-full" large />
+              <ReportPhoto
+                path={r.photo_path}
+                category={r.category}
+                alt={`Foto ${r.category_label}`}
+                className={`w-full ${r.photo_path ? 'aspect-[4/3]' : 'aspect-[5/2]'}`}
+                large
+              />
             )}
-            {r.description && <p className="p-4 text-[15px] leading-relaxed md:p-5">{r.description}</p>}
-          </Card>
+          </div>
+          {r.description && <p className="mt-5 max-w-[40rem] text-[18px] leading-relaxed">{r.description}</p>}
 
-          <Card className="p-4 md:p-5">
-            <h2 className="font-bold">Riwayat penanganan</h2>
+          <section className="mt-12">
+            <h2 className="text-[30px] leading-tight font-bold">Riwayat penanganan</h2>
             <StatusFlow status={r.status} />
             <Timeline events={events} />
-            {r.status === 'selesai' && (
-              <p className="mt-4 rounded-xl bg-foam p-3 text-sm">
-                Ditangani dalam <b>{formatDays(r.days_open)}</b> sejak dilaporkan.
+            {done && (
+              <p className="mt-5 text-[17px]">
+                Ditangani dalam <strong>{formatDays(r.days_open)}</strong> sejak dilaporkan.
               </p>
             )}
-          </Card>
+          </section>
 
-          {r.status === 'selesai' && relation && <ReopenBox report={r} onDone={refresh} />}
+          {done && relation && <ReopenBox report={r} onDone={refresh} />}
         </div>
 
-        <div className="space-y-6">
-          <DepthCard report={r} />
-          <Card className="overflow-hidden">
-            <div className="h-56">
+        <aside className="min-w-0 space-y-12">
+          <DepthPanel report={r} />
+          <section>
+            <h2 className="text-[24px] leading-tight font-bold">Lokasi</h2>
+            <div className="mt-3 h-60 overflow-hidden rounded-lg border border-line">
               <MiniMap report={r} />
             </div>
-            <p className="border-t border-line px-4 py-2.5 font-mono text-xs text-ink-2">
+            <p className="mt-2 font-mono text-[13px] text-ink-2">
               {r.lat.toFixed(5)}, {r.lng.toFixed(5)}
             </p>
-          </Card>
-        </div>
+          </section>
+        </aside>
       </div>
     </Page>
   )
 }
 
 function Page({ children }) {
-  return <div className="mx-auto w-full max-w-6xl px-4 py-6 md:py-8">{children}</div>
+  return <div className="mx-auto w-full max-w-[1240px] px-4 py-6 md:px-6 md:py-10">{children}</div>
 }
 
 function SupportAction({ report: r, relation, onDone }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const total = 1 + r.support_count
-  const pill = (content) => (
-    <span className="inline-flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold ring-1 ring-line">{content}</span>
+  const box = (icon, text) => (
+    <p className="inline-flex h-12 items-center gap-2 rounded-md border border-line px-4 text-[16px] font-semibold">
+      {icon}
+      {text}
+    </p>
   )
 
-  if (r.status === 'selesai')
-    return pill(
-      <>
-        <Users className="size-4 text-ink-2" aria-hidden="true" /> {nf.format(total)} warga terdampak
-      </>,
-    )
+  if (r.status === 'selesai') return box(<Users className="size-4 text-ink-2" aria-hidden="true" />, `${nf.format(total)} warga terdampak`)
   if (relation === 'pelapor')
-    return pill(
-      <>
-        <Check className="size-4 text-sonar-700" aria-hidden="true" /> Laporanmu · {nf.format(total)} warga
-      </>,
-    )
+    return box(<Check className="size-4 text-st-good" aria-hidden="true" />, `Laporanmu · ${nf.format(total)} warga`)
   if (relation === 'pendukung')
-    return pill(
-      <>
-        <Check className="size-4 text-sonar-700" aria-hidden="true" /> Kamu sudah mendukung · {nf.format(total)} warga
-      </>,
-    )
+    return box(<Check className="size-4 text-st-good" aria-hidden="true" />, `Kamu sudah mendukung · ${nf.format(total)} warga`)
 
   async function support() {
     setBusy(true)
@@ -163,57 +157,52 @@ function SupportAction({ report: r, relation, onDone }) {
   }
 
   return (
-    <div className="flex flex-col items-end gap-1">
-      <Button variant="sonar" loading={busy} onClick={support}>
+    <div className="flex flex-col items-start gap-1 sm:items-end">
+      <Button size="lg" loading={busy} onClick={support}>
         <ThumbsUp className="size-4" aria-hidden="true" />
         Dukung · {nf.format(total)} warga
       </Button>
-      {error && <p className="max-w-xs text-right text-xs text-danger">{errorMessage(error)}</p>}
+      {error && <p className="max-w-xs text-[14px] text-danger sm:text-right">{errorMessage(error)}</p>}
     </div>
   )
 }
 
-function DepthCard({ report: r }) {
-  const zone = zoneOf(r.depth_m)
+function DepthPanel({ report: r }) {
+  const idx = zoneIndex(r.depth_m)
+  const zone = ZONES[idx]
   const b = depthBreakdown(r)
   const resolved = r.status === 'selesai'
   return (
-    <Card className="p-4 md:p-5">
-      <div className="flex items-center justify-between">
-        <h2 className="font-bold">Kedalaman laporan</h2>
-        <Gauge className="size-5 text-ink-2" aria-hidden="true" />
+    <section>
+      <h2 className="text-[24px] leading-tight font-bold">Kedalaman laporan</h2>
+      <p className="mt-3 font-display text-[64px] leading-none font-bold tabular-nums">{formatDepth(r.depth_m)}</p>
+      <p className="mt-2 text-[17px] font-semibold">
+        {zone.name} · prioritas {ZONES.length - idx} dari {ZONES.length}
+      </p>
+      <p className="mt-1 text-[16px] text-ink-2">
+        {resolved ? `Sempat tenggelam sedalam ini sebelum ditangani dalam ${formatDays(r.days_open)}.` : zone.desc}
+      </p>
+      <div className="mt-5">
+        <DepthMeter depth={r.depth_m} done={resolved} />
       </div>
-      <div className="mt-4 flex gap-5">
-        <DepthMeter depth={r.depth_m} />
-        <div className="flex flex-1 flex-col justify-center">
-          <p className="font-mono text-3xl font-semibold tracking-tight md:text-4xl">{formatDepth(r.depth_m)}</p>
-          <p className="mt-1 text-sm font-bold">{zone.name}</p>
-          <p className="mt-0.5 text-sm text-ink-2">
-            {resolved ? `Sempat tenggelam sedalam ini sebelum ditangani dalam ${formatDays(r.days_open)}.` : zone.desc}
-          </p>
-        </div>
-      </div>
-      <details className="mt-4 rounded-xl bg-foam p-3 text-sm" open>
-        <summary className="cursor-pointer font-semibold">Kenapa sedalam ini?</summary>
-        <dl className="mt-2 space-y-1.5">
-          <Row label={`${resolved ? 'Lama penanganan' : 'Dibiarkan'} ${formatDays(b.days)}`} value={`${nf.format(Math.round(b.fromDays))} m`} />
-          <Row label={`${nf.format(b.supports)} dukungan warga`} value={`${nf.format(Math.round(b.fromSupports))} m`} />
-          <Row label="Bobot kategori (sudah termasuk)" value={`× ${String(b.weight).replace('.', ',')}`} />
-          <div className="border-t border-line pt-1.5">
-            <Row label="Total kedalaman" value={formatDepth(r.depth_m)} strong />
-          </div>
-        </dl>
-        <p className="mt-2 text-xs text-ink-2">Rumus: bobot × (100 m × hari + 400 m × ln(1 + dukungan)).</p>
-      </details>
-    </Card>
+
+      <h3 className="mt-8 text-[20px] font-bold">Kenapa sedalam ini?</h3>
+      <dl className="mt-2 border-t border-ink text-[16px]">
+        <Row label={`${resolved ? 'Lama penanganan' : 'Dibiarkan'} ${formatDays(b.days)}`} value={`${nf.format(Math.round(b.fromDays))} m`} />
+        <Row label={`${nf.format(b.supports)} dukungan warga`} value={`${nf.format(Math.round(b.fromSupports))} m`} />
+        <Row label="Bobot kategori (sudah termasuk)" value={`× ${String(b.weight).replace('.', ',')}`} />
+        <Row label="Total kedalaman" value={formatDepth(r.depth_m)} strong />
+      </dl>
+      <p className="mt-3 text-[14px] text-ink-2">Rumus: bobot × (100 m × hari + 400 m × ln(1 + dukungan)).</p>
+    </section>
   )
 }
 
 function Row({ label, value, strong = false }) {
   return (
-    <div className={`flex items-baseline justify-between gap-3 ${strong ? 'font-bold' : ''}`}>
+    <div className={`flex items-baseline justify-between gap-4 border-b border-line py-2.5 ${strong ? 'font-semibold' : ''}`}>
       <dt className={strong ? '' : 'text-ink-2'}>{label}</dt>
-      <dd className="font-mono tabular-nums">{value}</dd>
+      <dd className="font-display text-[19px] font-semibold tabular-nums">{value}</dd>
     </div>
   )
 }
@@ -221,18 +210,21 @@ function Row({ label, value, strong = false }) {
 function StatusFlow({ status }) {
   const current = STATUS_FLOW.indexOf(status)
   return (
-    <ol className="mt-4 grid grid-cols-3 gap-[2px] overflow-hidden rounded-xl text-center text-xs font-semibold" aria-label="Tahapan status">
+    <ol className="mt-5 grid grid-cols-3 gap-2" aria-label="Tahapan status">
       {STATUS_FLOW.map((s, i) => {
         const reached = i <= current
         const Icon = STATUS[s].icon
         return (
-          <li
-            key={s}
-            className={`flex items-center justify-center gap-1.5 py-2.5 ${reached ? 'bg-abyss-900 text-white' : 'bg-foam text-ink-2'}`}
-            aria-current={i === current ? 'step' : undefined}
-          >
-            <Icon className={`size-3.5 ${reached ? 'text-sonar-300' : ''}`} aria-hidden="true" />
-            {STATUS[s].label}
+          <li key={s} aria-current={i === current ? 'step' : undefined}>
+            <span className={`block h-1.5 ${reached ? 'bg-ink' : 'bg-line'}`} aria-hidden="true" />
+            <span
+              className={`mt-2 flex items-center gap-1.5 text-[15px] ${
+                i === current ? 'font-semibold text-ink' : reached ? 'text-ink' : 'text-ink-2'
+              }`}
+            >
+              <Icon className="size-4 shrink-0" style={reached ? { color: STATUS[s].color } : undefined} aria-hidden="true" />
+              {STATUS[s].label}
+            </span>
           </li>
         )
       })}
@@ -243,29 +235,22 @@ function StatusFlow({ status }) {
 function Timeline({ events }) {
   if (!events?.length) return null
   return (
-    <ol className="mt-5">
-      {events.map((ev, i) => {
+    <ol className="mt-6 border-t border-line">
+      {events.map((ev) => {
         const s = STATUS[ev.status] ?? STATUS.diterima
         const Icon = s.icon
         return (
-          <li key={ev.id} className="relative flex gap-3 pb-5 last:pb-0">
-            {i < events.length - 1 && <span className="absolute top-9 bottom-1 left-[15px] w-px bg-line" aria-hidden="true" />}
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white ring-1 ring-line">
-              <Icon className="size-4" style={{ color: s.color }} aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1 pt-1">
-              <p className="text-sm font-semibold">
-                {s.label} <span className="font-normal text-ink-2">· {formatDate(ev.created_at)}</span>
+          <li key={ev.id} className="grid gap-x-6 gap-y-1 border-b border-line py-4 sm:grid-cols-[170px_minmax(0,1fr)]">
+            <p className="text-[14px] text-ink-2 sm:pt-0.5">{formatDate(ev.created_at)}</p>
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 text-[16px] font-semibold">
+                <Icon className="size-4 shrink-0" style={{ color: s.color }} aria-hidden="true" />
+                {s.label}
+                {ev.actor_name && <span className="font-normal text-ink-2">· {ev.actor_name}</span>}
               </p>
-              {ev.actor_name && <p className="text-xs text-ink-2">{ev.actor_name}</p>}
-              {ev.note && <p className="mt-1 text-sm">{ev.note}</p>}
+              {ev.note && <p className="mt-1 text-[16px]">{ev.note}</p>}
               {ev.photo_path && (
-                <img
-                  src={photoUrl(ev.photo_path)}
-                  alt="Foto bukti penanganan"
-                  loading="lazy"
-                  className="mt-2 max-h-48 rounded-lg object-cover ring-1 ring-line"
-                />
+                <img src={photoUrl(ev.photo_path)} alt="Foto bukti penanganan" loading="lazy" className="mt-3 max-h-56 rounded-md object-cover" />
               )}
             </div>
           </li>
@@ -277,14 +262,14 @@ function Timeline({ events }) {
 
 function BeforeAfter({ report: r }) {
   return (
-    <div className="grid grid-cols-2 gap-[2px] bg-line">
+    <div className="grid grid-cols-2 gap-[3px] bg-white">
       {[
         { label: 'Sebelum', path: r.photo_path },
         { label: 'Sesudah', path: r.proof_path },
       ].map((p) => (
         <figure key={p.label} className="relative">
           <ReportPhoto path={p.path} category={r.category} alt={`Foto ${p.label.toLowerCase()} penanganan`} className="aspect-[4/3] w-full" large />
-          <figcaption className="absolute top-2 left-2 rounded-full bg-abyss-900/85 px-2 py-0.5 text-xs font-semibold text-white">
+          <figcaption className="absolute top-2 left-2 rounded-[3px] bg-ink/85 px-1.5 py-0.5 text-[13px] font-semibold text-white">
             {p.label}
           </figcaption>
         </figure>
@@ -315,14 +300,14 @@ function ReopenBox({ report, onDone }) {
   }
 
   return (
-    <Card className="p-4 md:p-5">
-      <h2 className="font-bold">Masih belum beres?</h2>
-      <p className="mt-1 text-sm text-ink-2">
-        Kamu ikut melaporkan atau mendukung laporan ini. Kalau perbaikannya belum tuntas, buka kembali laporannya — petugas
-        akan melihatnya lagi di antrean dan kedalamannya terus bertambah.
+    <section className="mt-12 border-t-2 border-ink pt-6">
+      <h2 className="text-[26px] leading-tight font-bold">Masih belum beres?</h2>
+      <p className="mt-2 max-w-[40rem] text-[16px] text-ink-2">
+        Kamu ikut melaporkan atau mendukung laporan ini. Kalau perbaikannya belum tuntas, buka kembali laporannya. Petugas akan
+        melihatnya lagi di antrean dan kedalamannya terus bertambah.
       </p>
       {open ? (
-        <form onSubmit={submit} className="mt-3 space-y-3">
+        <form onSubmit={submit} className="mt-4 space-y-3">
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
@@ -330,7 +315,7 @@ function ReopenBox({ report, onDone }) {
             rows={3}
             required
             placeholder="Apa yang belum beres? Contoh: lubangnya hanya ditutup tanah, sekarang berlubang lagi."
-            className="w-full rounded-xl bg-foam p-3 text-sm ring-1 ring-line focus:bg-white focus:ring-2 focus:ring-sonar-400 focus:outline-none"
+            className={`${inputClass} py-2.5`}
           />
           {error && <ErrorNote error={error} />}
           <div className="flex gap-2">
@@ -344,12 +329,12 @@ function ReopenBox({ report, onDone }) {
           </div>
         </form>
       ) : (
-        <Button variant="ghost" className="mt-3" onClick={() => setOpen(true)}>
+        <Button variant="ghost" className="mt-4" onClick={() => setOpen(true)}>
           <RotateCcw className="size-4" aria-hidden="true" />
           Laporkan belum beres
         </Button>
       )}
-    </Card>
+    </section>
   )
 }
 
@@ -367,7 +352,7 @@ function MiniMap({ report: r }) {
       <Circle
         center={[r.lat, r.lng]}
         radius={SCAN_RADIUS}
-        pathOptions={{ color: '#14b8a6', weight: 1, dashArray: '4 6', fillColor: '#2dd4bf', fillOpacity: 0.05 }}
+        pathOptions={{ color: '#0b1820', weight: 1, opacity: 0.5, dashArray: '5 6', fillColor: '#ff5a1f', fillOpacity: 0.06 }}
       />
       <Marker position={[r.lat, r.lng]} icon={pinIcon(r.depth_m, r.status, true)} />
     </MapContainer>

@@ -1,0 +1,269 @@
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { ZONES, depthPosition, formatDepth, zoneIndex } from '../lib/depth.js'
+import { formatDays, nf } from '../lib/format.js'
+import { useMediaQuery } from '../lib/hooks.js'
+
+// Sumbu datar = umur laporan: kiri = paling lama dibiarkan, kanan = hari ini. Hasil dalam %.
+function positionOf(r, gutter, maxDays) {
+  const age = Math.min(1, (Number(r.days_open) || 0) / maxDays)
+  return { x: gutter + 2 + (1 - age) * (96 - gutter - 2), y: depthPosition(r.depth_m) * 100 }
+}
+
+// Ukuran pelampung mengikuti jumlah warga (akar, agar yang viral tidak menutupi yang lain).
+const dotSize = (r, narrow) => {
+  const k = Math.sqrt(1 + (Number(r.support_count) || 0))
+  return Math.round(narrow ? 7 + k * 2.2 : 10 + k * 3.2)
+}
+const shortLabel = (label) => String(label ?? '').split(' / ')[0]
+const zoneRange = (z) => (z.max === Infinity ? `lebih dari ${nf.format(z.min)} m` : `${nf.format(z.min)}–${nf.format(z.max)} m`)
+
+const boxesHit = (a, b, pad = 0) => a.x0 < b.x1 + pad && b.x0 < a.x1 + pad && a.y0 < b.y1 + pad && b.y0 < a.y1 + pad
+function circleHitsBox(c, b, pad = 0) {
+  const nx = Math.min(Math.max(c.x, b.x0), b.x1)
+  const ny = Math.min(Math.max(c.y, b.y0), b.y1)
+  return Math.hypot(c.x - nx, c.y - ny) < c.r + pad
+}
+
+// Penampang laut: setiap laporan yang belum ditangani adalah pelampung yang tenggelam
+// sesuai kedalamannya, jadi yang paling lama dibiarkan terlihat paling dalam.
+export default function SeaColumn({ reports, loading }) {
+  const narrow = useMediaQuery('(max-width: 639px)')
+  const gutter = narrow ? 29 : 17 // % lebar kiri untuk nama zona
+  const [hover, setHover] = useState(null)
+  const areaRef = useRef(null)
+  const [area, setArea] = useState(null)
+  const noteRefs = useRef({})
+  const [noteSizes, setNoteSizes] = useState({})
+
+  const { active, doneCount, maxDays, notes } = useMemo(() => {
+    const all = reports ?? []
+    const open = all.filter((r) => r.status !== 'selesai')
+    const asc = [...open].sort((a, b) => a.depth_m - b.depth_m) // yang terdalam digambar paling atas
+    const deepest = asc[asc.length - 1]
+    const newest = [...open].sort((a, b) => a.days_open - b.days_open)[0]
+    const notes = []
+    if (deepest) {
+      notes.push({
+        key: 'dalam',
+        report: deepest,
+        title: `Paling dalam · ${formatDepth(deepest.depth_m)}`,
+        body: `${shortLabel(deepest.category_label)}, dibiarkan ${formatDays(deepest.days_open)}, ${1 + deepest.support_count} warga`,
+      })
+    }
+    if (newest && newest.id !== deepest?.id) {
+      notes.push({
+        key: 'baru',
+        report: newest,
+        title: `Baru masuk · ${formatDepth(newest.depth_m)}`,
+        body: `${shortLabel(newest.category_label)}, masuk ${formatDays(newest.days_open)} lalu`,
+      })
+    }
+    return {
+      active: asc,
+      doneCount: all.length - open.length,
+      maxDays: Math.max(7, ...open.map((r) => Number(r.days_open) || 0)),
+      notes,
+    }
+  }, [reports])
+
+  // Ukuran area air (px), untuk menaruh keterangan di tempat yang tidak menutupi pelampung lain.
+  useLayoutEffect(() => {
+    const el = areaRef.current
+    if (!el) return
+    const measure = () =>
+      setArea((a) => (a && a.w === el.clientWidth && a.h === el.clientHeight ? a : { w: el.clientWidth, h: el.clientHeight }))
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const next = {}
+      for (const n of notes) {
+        const el = noteRefs.current[n.key]
+        if (el) next[n.key] = { w: el.offsetWidth, h: el.offsetHeight }
+      }
+      setNoteSizes((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
+    }
+    measure()
+    document.fonts?.ready.then(measure)
+  }, [notes, narrow, loading])
+
+  const placements = useMemo(() => {
+    if (!area) return {}
+    const band = area.h / ZONES.length
+    const dots = active.map((r) => {
+      const p = positionOf(r, gutter, maxDays)
+      return { id: r.id, x: (p.x / 100) * area.w, y: (p.y / 100) * area.h, r: dotSize(r, narrow) / 2 + 2 }
+    })
+    const zoneLabels = ZONES.map((_, i) => ({ x0: 0, y0: i * band, x1: narrow ? 125 : 180, y1: i * band + (narrow ? 50 : 62) }))
+    const taken = []
+    const out = {}
+    for (const n of notes) {
+      const s = noteSizes[n.key]
+      const d = dots.find((o) => o.id === n.report.id)
+      if (!s || !d) continue
+      const g = 6
+      const candidates = [
+        ['e', d.x + d.r + g, d.y - s.h / 2],
+        ['w', d.x - d.r - g - s.w, d.y - s.h / 2],
+        ['e', d.x + d.r + g, d.y + d.r - s.h],
+        ['e', d.x + d.r + g, d.y - d.r],
+        ['w', d.x - d.r - g - s.w, d.y + d.r - s.h],
+        ['w', d.x - d.r - g - s.w, d.y - d.r],
+        ['ne', d.x + d.r * 0.4, d.y - d.r - g - s.h],
+        ['se', d.x + d.r * 0.4, d.y + d.r + g],
+        ['nw', d.x - d.r * 0.4 - s.w, d.y - d.r - g - s.h],
+        ['sw', d.x - d.r * 0.4 - s.w, d.y + d.r + g],
+      ]
+      let best = null
+      candidates.forEach(([side, x, y], i) => {
+        const b = { x0: x, y0: y, x1: x + s.w, y1: y + s.h }
+        let cost = i
+        cost += 30 * (Math.max(0, 4 - b.x0) + Math.max(0, b.x1 - area.w + 4) + Math.max(0, 4 - b.y0) + Math.max(0, b.y1 - area.h + 4))
+        for (const o of dots) if (o.id !== d.id && circleHitsBox(o, b, 2)) cost += 12
+        for (const l of zoneLabels) if (boxesHit(l, b, 4)) cost += 60
+        // Warna teks berganti di batas Senja → Tengah Malam; keterangan jangan melintasinya.
+        if (b.y0 < area.h / 2 && b.y1 > area.h / 2) cost += 40
+        for (const t of taken) if (boxesHit(t, b, 8)) cost += 500
+        if (!best || cost < best.cost) best = { side, x, y, b, cost }
+      })
+      // Hanya ditaruh di dalam air kalau ada tempat bersih.
+      if (best && best.cost < 12) {
+        const mid = (best.b.y0 + best.b.y1) / 2
+        out[n.key] = { ...best, ink: ZONES[Math.min(ZONES.length - 1, Math.max(0, Math.floor(mid / band)))].ink }
+        taken.push(best.b)
+      }
+    }
+    // Semua di dalam air, atau semua jadi keterangan di bawah gambar: jangan campur.
+    if (notes.some((n) => noteSizes[n.key] && !out[n.key])) return {}
+    return out
+  }, [area, active, notes, noteSizes, narrow, gutter, maxDays])
+
+  const noteIds = new Set(notes.map((n) => n.report.id))
+  // Keterangan yang tidak muat di dalam air (setelah ukuran terukur) tampil di bawah gambar.
+  const captions = loading || !area ? [] : notes.filter((n) => noteSizes[n.key] && !placements[n.key])
+
+  return (
+    <section aria-label="Penampang kedalaman laporan">
+      {/* Permukaan air */}
+      <div className="mx-auto flex max-w-[1240px] flex-wrap items-end justify-between gap-x-6 gap-y-1 px-4 pb-2 text-[14px] md:px-6">
+        <p>
+          <span className="font-semibold">Permukaan.</span>{' '}
+          <span className="text-ink-2">
+            {loading ? 'Memuat laporan…' : `${nf.format(doneCount)} laporan sudah ditangani dan diangkat ke permukaan.`}
+          </span>
+        </p>
+        <p className="text-[13px] text-ink-2">Data simulasi untuk demo, langsung dari database.</p>
+      </div>
+
+      <div className="relative h-[380px] border-t-2 border-ink md:h-[500px]">
+        {/* Lapisan zona: bidang warna rata dari tepi ke tepi */}
+        <div className="absolute inset-0 flex flex-col" aria-hidden="true">
+          {ZONES.map((z) => (
+            <div key={z.id} className="relative flex-1" style={{ background: z.color, color: z.ink }}>
+              <div className="absolute top-2 left-0 pl-[max(16px,calc((100vw-1240px)/2+24px))] md:top-3">
+                <p className="font-display text-[19px] leading-none font-semibold md:text-[24px]">{z.short}</p>
+                <p className="mt-1 text-[12px] md:text-[13px]">{zoneRange(z)}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Pelampung laporan */}
+        <div ref={areaRef} className="absolute inset-0 mx-auto max-w-[1240px]">
+          {active.map((r) => {
+            const { x, y } = positionOf(r, gutter, maxDays)
+            const size = dotSize(r, narrow)
+            const isHover = hover === r.id
+            const noted = noteIds.has(r.id)
+            const zone = ZONES[zoneIndex(r.depth_m)]
+            return (
+              <Link
+                key={r.id}
+                to={`/laporan/${r.code}`}
+                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full focus-visible:outline-white"
+                style={{ left: `${x}%`, top: `${y}%`, zIndex: isHover ? 30 : 10 }}
+                onMouseEnter={() => setHover(r.id)}
+                onMouseLeave={() => setHover(null)}
+                onFocus={() => setHover(r.id)}
+                onBlur={() => setHover(null)}
+                aria-label={`${r.category_label}, kedalaman ${formatDepth(r.depth_m)}, dibiarkan ${formatDays(r.days_open)}, ${1 + r.support_count} warga`}
+              >
+                <span
+                  className="block rounded-full border-2 border-white bg-sonar-400 transition-transform"
+                  style={{
+                    width: size,
+                    height: size,
+                    transform: isHover ? 'scale(1.25)' : undefined,
+                    boxShadow: noted ? `0 0 0 3px ${zone.color}, 0 0 0 5px ${zone.ink}` : undefined,
+                  }}
+                />
+                {isHover && <Tip report={r} x={x} />}
+              </Link>
+            )
+          })}
+
+          {/* Keterangan tetap untuk dua laporan yang menjelaskan cara kerja kedalaman */}
+          {!loading &&
+            notes.map((n) => {
+              const p = placements[n.key]
+              const shown = p && hover !== n.report.id
+              return (
+                <div
+                  key={n.key}
+                  ref={(el) => {
+                    noteRefs.current[n.key] = el
+                  }}
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute z-20 w-max max-w-[200px] text-[13px] leading-snug sm:max-w-[250px] md:text-[14px] ${
+                    p?.side.includes('w') ? 'text-right' : ''
+                  }`}
+                  style={{ left: p ? p.x : 0, top: p ? p.y : 0, color: p?.ink, visibility: shown ? 'visible' : 'hidden' }}
+                >
+                  <p className="font-display text-[16px] leading-tight font-semibold md:text-[18px]">{n.title}</p>
+                  <p>{n.body}</p>
+                </div>
+              )
+            })}
+        </div>
+      </div>
+
+      <div className="mx-auto flex max-w-[1240px] justify-between px-4 pt-2 text-[13px] text-ink-2 md:px-6">
+        <span style={{ paddingLeft: `${gutter}%` }}>← dilaporkan {formatDays(maxDays)} lalu</span>
+        <span>hari ini →</span>
+      </div>
+
+      {captions.length > 0 && (
+        <ul className="mx-auto mt-4 max-w-[1240px] space-y-2 px-4 text-[14px] md:px-6">
+          {captions.map((n) => (
+            <li key={n.key} className="flex items-start gap-2.5">
+              <span className="mt-1 size-3 shrink-0 rounded-full border-2 border-white bg-sonar-400 ring-2 ring-ink" aria-hidden="true" />
+              <Link to={`/laporan/${n.report.code}`} className="hover:underline">
+                <strong className="font-display text-[16px] font-semibold">{n.title}</strong>{' '}
+                <span className="text-ink-2">{n.body}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function Tip({ report: r, x }) {
+  const side = x > 62 ? 'right-[calc(100%+10px)]' : 'left-[calc(100%+10px)]'
+  return (
+    <span
+      className={`pointer-events-none absolute top-1/2 ${side} w-max max-w-[240px] -translate-y-1/2 rounded-[4px] bg-white px-2.5 py-1.5 text-left text-[13px] leading-snug text-ink shadow-lg`}
+    >
+      <span className="block font-semibold">{r.category_label}</span>
+      <span className="block text-ink-2">
+        {formatDepth(r.depth_m)} · dibiarkan {formatDays(r.days_open)} · {1 + r.support_count} warga
+      </span>
+    </span>
+  )
+}

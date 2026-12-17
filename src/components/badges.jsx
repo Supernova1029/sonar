@@ -5,13 +5,10 @@ import { formatDepth, zoneOf } from '../lib/depth.js'
 export function ZoneBadge({ depth, showDepth = true, className = '' }) {
   const z = zoneOf(depth)
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-ink ring-1 ring-line ${className}`}
-      title={`${z.name}: ${z.desc}`}
-    >
-      <span className="size-2.5 rounded-full" style={{ background: z.color }} aria-hidden="true" />
-      {z.short}
-      {showDepth && <span className="font-mono font-normal text-ink-2">{formatDepth(depth)}</span>}
+    <span className={`inline-flex items-center gap-1.5 text-[13px] font-semibold text-ink ${className}`} title={`${z.name}: ${z.desc}`}>
+      <span className="size-2.5 rounded-[2px]" style={{ background: z.color }} aria-hidden="true" />
+      {showDepth && <span className="font-display text-[15px] font-semibold tabular-nums">{formatDepth(depth)}</span>}
+      <span className={showDepth ? 'font-normal text-ink-2' : ''}>{z.short}</span>
     </span>
   )
 }
@@ -19,7 +16,7 @@ export function ZoneBadge({ depth, showDepth = true, className = '' }) {
 export function SimTag({ className = '' }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full bg-[#fff6dc] px-2 py-0.5 text-[11px] font-semibold text-[#7a5300] ${className}`}
+      className={`inline-flex items-center rounded-[3px] bg-[#fff1c2] px-1.5 py-px text-[12px] font-semibold text-[#6b4a00] ${className}`}
       title="Data simulasi untuk keperluan demo"
     >
       Data simulasi
@@ -27,7 +24,7 @@ export function SimTag({ className = '' }) {
   )
 }
 
-export function CodeChip({ code, className = '' }) {
+export function CodeChip({ code, size = 'sm', className = '' }) {
   const [copied, setCopied] = useState(false)
   async function copy() {
     try {
@@ -42,7 +39,9 @@ export function CodeChip({ code, className = '' }) {
     <button
       type="button"
       onClick={copy}
-      className={`inline-flex items-center gap-1.5 rounded-lg bg-abyss-900 px-2 py-1 font-mono text-xs font-semibold text-white ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-[4px] bg-ink font-mono font-semibold text-white ${
+        size === 'lg' ? 'px-3 py-2 text-[17px]' : 'px-2 py-1 text-xs'
+      } ${className}`}
       aria-label={`Salin kode lacak ${code}`}
     >
       {code}

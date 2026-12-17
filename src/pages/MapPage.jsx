@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { MapContainer, Marker, Popup, ZoomControl, useMap } from 'react-leaflet'
-import { Filter, Radar } from 'lucide-react'
+import { Radar } from 'lucide-react'
 import { fetchFeed } from '../lib/api.js'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { BaseTiles, DEFAULT_CENTER, pinIcon, ZoneLegend } from '../lib/map.jsx'
 import { CATEGORIES } from '../lib/categories.jsx'
 import { StatusBadge } from '../lib/status.jsx'
 import { timeAgo } from '../lib/format.js'
-import { EmptyState, ErrorNote, SonarLoader } from '../components/ui.jsx'
+import { EmptyState, ErrorNote, SonarLoader, inputClass } from '../components/ui.jsx'
 import { SimTag, ZoneBadge } from '../components/badges.jsx'
 import ReportListItem from '../components/ReportListItem.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
@@ -73,32 +73,27 @@ export default function MapPage() {
       <aside className="flex min-h-0 flex-col border-line bg-white md:order-1 md:w-[390px] md:border-r">
         <div className="space-y-3 border-b border-line p-4">
           <div className="flex items-baseline justify-between gap-3">
-            <h1 className="text-lg font-bold">Laporan warga</h1>
-            <span className="text-xs text-ink-2">{reports.length} laporan · urut terdalam</span>
+            <h1 className="text-[28px] leading-tight font-bold">Laporan warga</h1>
+            <span className="text-[14px] text-ink-2">{reports.length} laporan, terdalam di atas</span>
           </div>
-          <div className="flex gap-1.5" role="group" aria-label="Filter status">
+          <div className="inline-flex rounded-md border border-ink/25 p-0.5" role="group" aria-label="Filter status">
             {FILTERS.map((f) => (
               <button
                 key={f.id}
                 type="button"
                 aria-pressed={filter === f.id}
                 onClick={() => setFilter(f.id)}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition-colors ${
-                  filter === f.id ? 'bg-abyss-900 text-white ring-abyss-900' : 'bg-white text-ink-2 ring-line hover:text-ink'
+                className={`h-8 rounded-[4px] px-3 text-[14px] font-semibold transition-colors ${
+                  filter === f.id ? 'bg-ink text-white' : 'text-ink-2 hover:text-ink'
                 }`}
               >
                 {f.label}
               </button>
             ))}
           </div>
-          <label className="flex items-center gap-2 text-xs text-ink-2">
-            <Filter className="size-3.5" aria-hidden="true" />
+          <label className="block">
             <span className="sr-only">Kategori</span>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value)}
-              className="flex-1 rounded-lg bg-foam px-2 py-1.5 text-sm text-ink ring-1 ring-line"
-            >
+            <select value={category} onChange={(e) => setCategory(e.target.value)} className={`${inputClass} h-10 text-[15px]`}>
               <option value="semua">Semua kategori</option>
               {CATEGORIES.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -108,7 +103,7 @@ export default function MapPage() {
             </select>
           </label>
           {hasDemo && (
-            <p className="flex items-center gap-2 text-xs text-ink-2">
+            <p className="flex items-center gap-2 text-[13px] text-ink-2">
               <SimTag /> Peta ini memuat data simulasi untuk demo.
             </p>
           )}
@@ -140,18 +135,18 @@ export default function MapPage() {
 function PopupCard({ report: r }) {
   return (
     <div className="w-56">
-      <ReportPhoto path={r.thumb_path || r.photo_path} category={r.category} className="h-28 w-full rounded-lg" />
-      <p className="mt-2 font-semibold text-ink">{r.category_label}</p>
-      <p className="text-xs text-ink-2">
+      <ReportPhoto path={r.thumb_path || r.photo_path} category={r.category} className="h-28 w-full rounded-md" />
+      <p className="mt-2 text-[16px] font-semibold text-ink">{r.category_label}</p>
+      <p className="text-[13px] text-ink-2">
         {r.code} · {timeAgo(r.created_at)}
       </p>
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
         {r.status === 'selesai' ? <StatusBadge status="selesai" /> : <ZoneBadge depth={r.depth_m} />}
         {r.status === 'diproses' && <StatusBadge status="diproses" />}
       </div>
       <Link
         to={`/laporan/${r.code}`}
-        className="mt-3 flex h-9 items-center justify-center rounded-lg bg-abyss-900 text-xs font-semibold text-white! hover:bg-abyss-800"
+        className="mt-3 flex h-9 items-center justify-center rounded-md bg-ink text-[14px] font-semibold text-white! hover:bg-abyss-800"
       >
         Lihat detail &amp; riwayat
       </Link>

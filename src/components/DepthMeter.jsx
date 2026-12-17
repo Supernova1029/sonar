@@ -1,35 +1,40 @@
-import { ZONES, formatDepth, zoneIndex } from '../lib/depth.js'
+import { ZONES, depthPosition, formatDepth, zoneIndex } from '../lib/depth.js'
 import { nf } from '../lib/format.js'
 
-// Kolom air vertikal: empat zona sama tinggi (skala ordinal), penanda di posisi laporan.
-export default function DepthMeter({ depth, height = 224 }) {
+// Kolom air vertikal, bahasa visual yang sama dengan penampang di beranda:
+// empat zona sama tinggi, pelampung oranye di kedalaman laporan.
+export default function DepthMeter({ depth, done = false, height = 260 }) {
   const idx = zoneIndex(depth)
-  const zone = ZONES[idx]
-  const within = zone.max === Infinity ? Math.min(1, (depth - zone.min) / 4000) : (depth - zone.min) / (zone.max - zone.min)
-  const pos = ((idx + Math.max(0, Math.min(1, within))) / ZONES.length) * 100
-
+  const pos = depthPosition(depth) * 100
   return (
-    <div className="flex" style={{ height }} role="img" aria-label={`Kedalaman ${formatDepth(depth)}, ${zone.name}`}>
-      <div className="relative flex w-9 flex-col gap-[2px]">
-        {ZONES.map((z) => (
-          <div key={z.id} className="flex-1 first:rounded-t-lg last:rounded-b-lg" style={{ background: z.color }} />
-        ))}
-        <div
-          className="absolute -right-2 -left-2 h-[3px] rounded-full bg-sonar-400 shadow-[0_0_0_2px_white]"
-          style={{ top: `calc(${pos}% - 1.5px)` }}
-          aria-hidden="true"
-        />
-      </div>
-      <div className="ml-3 flex flex-col gap-[2px]">
+    <div
+      className="relative overflow-hidden rounded-md"
+      style={{ height }}
+      role="img"
+      aria-label={`Kedalaman ${formatDepth(depth)}, ${ZONES[idx].name}`}
+    >
+      <div className="absolute inset-0 flex flex-col">
         {ZONES.map((z, i) => (
-          <div key={z.id} className={`flex flex-1 flex-col justify-center text-xs ${i === idx ? 'font-bold text-ink' : 'text-ink-2'}`}>
-            <span>{z.short}</span>
-            <span className="font-mono text-[10.5px] font-normal">
-              {z.max === Infinity ? `≥ ${nf.format(z.min)} m` : `${nf.format(z.min)}–${nf.format(z.max)} m`}
-            </span>
+          <div key={z.id} className="flex-1 px-3 pt-2" style={{ background: z.color, color: z.ink }}>
+            <p className={`font-display text-[17px] leading-none ${i === idx ? 'font-bold' : 'font-medium'}`}>{z.short}</p>
+            <p className="mt-1 text-[12px]">
+              {z.max === Infinity ? `lebih dari ${nf.format(z.min)} m` : `${nf.format(z.min)}–${nf.format(z.max)} m`}
+            </p>
           </div>
         ))}
       </div>
+      <span
+        className="absolute right-0 left-[55%] border-t-2 border-dashed"
+        style={{ top: `${pos}%`, borderColor: ZONES[idx].ink, opacity: 0.6 }}
+        aria-hidden="true"
+      />
+      <span
+        className={`absolute left-[55%] size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] ${
+          done ? 'border-st-good bg-white' : 'border-white bg-sonar-400'
+        }`}
+        style={{ top: `${pos}%` }}
+        aria-hidden="true"
+      />
     </div>
   )
 }

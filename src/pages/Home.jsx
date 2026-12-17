@@ -1,263 +1,246 @@
 import { Link } from 'react-router'
-import {
-  ArrowRight,
-  Camera,
-  Eye,
-  Landmark,
-  Layers,
-  Megaphone,
-  Radar,
-  Scale,
-  ShieldCheck,
-  Timer,
-  Users,
-} from 'lucide-react'
-import { Button, Card, SectionTitle } from '../components/ui.jsx'
-import SonarRadar from '../components/SonarRadar.jsx'
-import { useAsync } from '../lib/hooks.js'
+import { ArrowRight } from 'lucide-react'
+import { Button } from '../components/ui.jsx'
+import SeaColumn from '../components/SeaColumn.jsx'
+import Logo from '../components/Logo.jsx'
+import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { fetchFeed } from '../lib/api.js'
-import { isConfigured } from '../lib/supabase.js'
-import { ZONES } from '../lib/depth.js'
+import { ZONES, formatDepth, zoneOf } from '../lib/depth.js'
 import { formatDays, nf } from '../lib/format.js'
 
+const nf2 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 })
+
 function summarize(rows) {
+  const open = rows.filter((r) => r.status !== 'selesai')
   const done = rows.filter((r) => r.status === 'selesai')
   return {
-    total: rows.length,
-    prevented: rows.reduce((s, r) => s + (r.support_count || 0), 0),
+    open: open.length,
+    done: done.length,
+    supports: rows.reduce((s, r) => s + (r.support_count || 0), 0),
     avgDays: done.length ? done.reduce((s, r) => s + Number(r.days_open), 0) / done.length : null,
-    hasDemo: rows.some((r) => r.is_demo),
+    deepest: [...open].sort((a, b) => b.depth_m - a.depth_m)[0] ?? null,
   }
 }
 
-const PROBLEMS = [
-  {
-    icon: Eye,
-    title: 'Warga tidak tahu nasib laporannya',
-    text: 'Setelah melapor, tidak ada kabar: diterima, dikerjakan, atau dilupakan? Kepercayaan pada kanal aduan pun turun.',
-  },
-  {
-    icon: Layers,
-    title: 'Satu kerusakan, puluhan laporan',
-    text: 'Lubang yang sama dilaporkan berulang kali. Petugas sibuk memilah laporan dobel, bukan memperbaiki.',
-  },
-  {
-    icon: Timer,
-    title: 'Laporan lama justru tenggelam',
-    text: 'Laporan baru menimbun laporan lama. Kerusakan yang paling lama dibiarkan malah paling tidak terlihat.',
-  },
-]
-
-const STEPS = [
-  {
-    icon: Camera,
-    title: 'Lapor dalam satu menit',
-    text: 'Foto, kategori, dan titik di peta. Tanpa membuat akun.',
-  },
-  {
-    icon: Radar,
-    title: 'Deteksi Sonar',
-    text: 'Sebelum laporan terkirim, Sonar memindai radius 100 m. Kalau kerusakan yang sama sudah dilaporkan, cukup tekan Dukung.',
-    highlight: true,
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Pantau secara terbuka',
-    text: 'Status Diterima → Diproses → Selesai, lengkap dengan foto bukti dan waktu penanganan yang bisa dilihat semua orang.',
-  },
-]
-
 const SDG = [
-  {
-    code: '16.6',
-    title: 'Lembaga yang efektif, akuntabel, dan transparan',
-    text: 'Status, foto bukti, dan waktu penanganan setiap laporan terbuka untuk publik. Laporan yang ditutup tanpa beres bisa dibuka kembali oleh warga.',
-  },
-  {
-    code: '16.7',
-    title: 'Keputusan yang responsif dan partisipatif',
-    text: 'Dukungan warga ikut menentukan prioritas: antrean petugas diurutkan dari laporan yang paling dalam.',
-  },
-  {
-    code: '16.10',
-    title: 'Akses publik terhadap informasi',
-    text: 'Peta dan statistik penanganan bisa dibuka siapa pun tanpa login.',
-  },
+  [
+    '16.6',
+    'Lembaga yang efektif, akuntabel, dan transparan',
+    'Status, foto bukti, dan lama penanganan setiap laporan terbuka untuk publik. Perbaikan yang tidak tuntas bisa dibuka kembali oleh warga.',
+  ],
+  [
+    '16.7',
+    'Keputusan yang responsif dan partisipatif',
+    'Dukungan warga ikut menentukan urutan antrean petugas, bukan hanya siapa yang paling keras bersuara.',
+  ],
+  ['16.10', 'Akses publik terhadap informasi', 'Peta, riwayat, dan statistik penanganan bisa dibuka siapa pun tanpa login.'],
 ]
 
 export default function Home() {
-  const { data } = useAsync(() => (isConfigured ? fetchFeed() : Promise.resolve([])), [])
+  const { data, loading, reload } = useAsync(fetchFeed, [])
+  useRealtimeReports(() => reload(true))
   const s = summarize(data ?? [])
 
   return (
     <>
-      {/* ---------- Hero ---------- */}
-      <section className="relative overflow-hidden bg-abyss-900 text-white">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_60%_at_75%_35%,rgba(45,212,191,0.16),transparent_60%),linear-gradient(to_bottom,#061a2e,#020b16)]" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 md:grid-cols-[1.15fr_1fr] md:py-20">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full bg-white/5 px-3 py-1 text-xs font-medium text-sonar-200 ring-1 ring-white/10">
-              <Landmark className="size-3.5" aria-hidden="true" />
-              Smart Governance &amp; Public Service · SDG 16
-            </p>
-            <h1 className="mt-5 text-4xl leading-[1.05] font-extrabold tracking-tight md:text-6xl">
-              Laporan warga yang <span className="text-sonar-300">tidak tenggelam.</span>
-            </h1>
-            <p className="mt-5 max-w-xl text-base text-white/75 md:text-lg">
-              Di kanal aduan biasa, laporan lama tenggelam lalu dilupakan. Di Sonar, makin lama kerusakan dibiarkan dan
-              makin banyak warga yang mendukung, makin dalam laporannya tenggelam — dan makin keras sinyalnya sampai
-              ditangani.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button to="/lapor" variant="sonar" size="lg">
-                <Megaphone className="size-5" aria-hidden="true" />
-                Lapor kerusakan
-              </Button>
-              <Button to="/peta" variant="dark" size="lg">
-                Lihat peta laporan
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Button>
-            </div>
-            <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-white/10 pt-6">
-              <HeroStat label="Laporan masuk" value={nf.format(s.total)} />
-              <HeroStat label="Dukungan warga" value={nf.format(s.prevented)} />
-              <HeroStat label="Rata-rata penanganan" value={s.avgDays == null ? '—' : formatDays(s.avgDays)} />
-            </dl>
-            {s.hasDemo && <p className="mt-3 text-xs text-white/45">Angka dihitung langsung dari data simulasi untuk demo.</p>}
+      <section className="mx-auto grid max-w-[1240px] gap-x-14 gap-y-6 px-4 pt-10 pb-8 md:px-6 md:pt-16 md:pb-10 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-end">
+        <h1 className="text-[50px] leading-[0.95] font-bold sm:text-[66px] lg:text-[82px]">Laporan warga yang tidak tenggelam.</h1>
+        <div className="lg:pb-2">
+          <p className="max-w-[34rem] text-[18px] leading-relaxed text-ink-2">
+            Di kanal aduan biasa, laporan lama tertimbun laporan baru. Di Sonar, setiap hari kerusakan dibiarkan dan setiap
+            warga yang ikut mendukung membuat laporannya makin dalam, dan petugas menangani yang paling dalam lebih dulu.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button to="/lapor" size="lg">
+              Laporkan kerusakan
+            </Button>
+            <Button to="/peta" size="lg" variant="ghost">
+              Lihat peta laporan
+            </Button>
           </div>
-          <SonarRadar className="mx-auto w-full max-w-[300px] md:max-w-[420px]" />
         </div>
       </section>
 
-      {/* ---------- Masalah ---------- */}
-      <section className="mx-auto w-full max-w-6xl px-4 py-14 md:py-20">
-        <SectionTitle eyebrow="Masalahnya" title="Melapor itu mudah. Yang sulit: memastikan laporan tidak hilang.">
-          Warga sering melaporkan fasilitas rusak tanpa tahu apakah ditindaklanjuti, dan satu kerusakan bisa dilaporkan
-          berkali-kali.
-        </SectionTitle>
-        <div className="mt-8 grid gap-4 md:grid-cols-3">
-          {PROBLEMS.map((p) => (
-            <Card key={p.title} className="p-5">
-              <p.icon className="size-6 text-abyss-700" aria-hidden="true" />
-              <h3 className="mt-3 font-bold">{p.title}</h3>
-              <p className="mt-1.5 text-sm text-ink-2">{p.text}</p>
-            </Card>
-          ))}
+      <SeaColumn reports={data} loading={loading} />
+
+      {/* Deteksi Sonar */}
+      <section className="mx-auto grid max-w-[1240px] items-center gap-x-16 gap-y-10 px-4 py-16 md:px-6 md:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div>
+          <h2 className="text-[38px] leading-[1.02] font-bold md:text-[50px]">Satu kerusakan, satu laporan.</h2>
+          <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-ink-2">
+            Sebelum laporan terkirim, Sonar memindai radius 100 meter dari titik yang kamu tandai. Kalau kerusakan yang sama
+            sudah dilaporkan, kamu cukup menekan <strong className="text-ink">Dukung</strong>. Laporan itu makin dalam, dan
+            petugas tidak perlu memilah laporan dobel.
+          </p>
+          <p className="mt-10 font-display text-[72px] leading-none font-bold tabular-nums">{loading ? '—' : nf.format(s.supports)}</p>
+          <p className="mt-2 text-[16px] text-ink-2">dukungan warga yang menggantikan laporan dobel</p>
+        </div>
+        <ScanDiagram />
+      </section>
+
+      {/* Rumus kedalaman */}
+      <section className="bg-zone-abisal text-white">
+        <div className="mx-auto max-w-[1240px] px-4 py-16 md:px-6 md:py-24">
+          <h2 className="max-w-3xl text-[38px] leading-[1.02] font-bold md:text-[50px]">Makin lama dibiarkan, makin dalam tenggelamnya.</h2>
+          <p className="mt-8 font-display text-[24px] leading-snug font-medium md:text-[36px]">
+            kedalaman = bobot × (100 m × hari + 400 m × ln(1 + dukungan))
+          </p>
+          {s.deepest && <WorkedExample report={s.deepest} />}
+          <div className="mt-12 grid gap-x-10 gap-y-8 border-t border-white/25 pt-8 md:grid-cols-3">
+            <Factor title="Hari dibiarkan">Setiap hari tanpa penanganan menambah 100 m, jadi laporan lama tidak bisa tertimbun.</Factor>
+            <Factor title="Dukungan warga">
+              Dihitung logaritmik, sehingga laporan yang viral tidak menenggelamkan laporan dari daerah yang sepi.
+            </Factor>
+            <Factor title="Bobot kategori">
+              Jalan berlubang, kabel, dan pohon ×1,5 karena paling membahayakan; saluran air, lampu jalan, dan sampah ×1,2.
+            </Factor>
+          </div>
         </div>
       </section>
 
-      {/* ---------- Cara kerja ---------- */}
-      <section className="bg-white py-14 md:py-20">
-        <div className="mx-auto w-full max-w-6xl px-4">
-          <SectionTitle eyebrow="Cara kerja" title="Lapor, deteksi, pantau." />
-          <ol className="mt-8 grid gap-4 md:grid-cols-3">
-            {STEPS.map((st, i) => (
-              <li
-                key={st.title}
-                className={`relative rounded-2xl p-5 ring-1 ${st.highlight ? 'bg-abyss-900 text-white ring-abyss-900' : 'bg-foam ring-line'}`}
-              >
-                <span className={`font-mono text-xs ${st.highlight ? 'text-sonar-300' : 'text-ink-2'}`}>0{i + 1}</span>
-                <st.icon className={`mt-3 size-7 ${st.highlight ? 'text-sonar-300' : 'text-abyss-700'}`} aria-hidden="true" />
-                <h3 className="mt-3 font-bold">{st.title}</h3>
-                <p className={`mt-1.5 text-sm ${st.highlight ? 'text-white/75' : 'text-ink-2'}`}>{st.text}</p>
+      {/* Keterbukaan */}
+      <section className="mx-auto max-w-[1240px] px-4 py-16 md:px-6 md:py-24">
+        <div className="grid gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+          <div>
+            <h2 className="text-[38px] leading-[1.02] font-bold md:text-[50px]">Semua orang bisa memeriksa.</h2>
+            <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-ink-2">
+              Diterima, diproses, dan selesai tercatat beserta waktunya. Petugas wajib mengunggah foto bukti untuk menutup
+              laporan, dan warga bisa membukanya kembali kalau perbaikannya belum tuntas.
+            </p>
+            <Link
+              to="/pantau"
+              className="mt-6 inline-flex items-center gap-1.5 text-[16px] font-semibold underline decoration-sonar-400 decoration-2 underline-offset-4 hover:decoration-ink"
+            >
+              Lihat statistik penanganan
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+          </div>
+          <dl className="grid grid-cols-2 gap-x-8 gap-y-8 self-start border-t-2 border-ink pt-6 sm:grid-cols-3">
+            <Figure value={loading || s.avgDays == null ? '—' : formatDays(s.avgDays)} label="rata-rata sampai ditangani" />
+            <Figure value={loading ? '—' : nf.format(s.done)} label="selesai dengan foto bukti" />
+            <Figure value={loading ? '—' : nf.format(s.open)} label="masih menunggu penanganan" />
+          </dl>
+        </div>
+
+        <div className="mt-20">
+          <h3 className="text-[26px] font-bold">Smart Governance & Public Service untuk SDG 16</h3>
+          <ul className="mt-4 border-t border-ink">
+            {SDG.map(([no, title, text]) => (
+              <li key={no} className="grid gap-x-8 gap-y-1 border-b border-line py-5 md:grid-cols-[110px_minmax(0,1fr)_minmax(0,1.5fr)]">
+                <span className="font-display text-[30px] leading-none font-bold">{no}</span>
+                <span className="text-[17px] font-semibold">{title}</span>
+                <span className="text-[16px] text-ink-2">{text}</span>
               </li>
             ))}
-          </ol>
-        </div>
-      </section>
-
-      {/* ---------- Kedalaman ---------- */}
-      <section className="mx-auto grid w-full max-w-6xl gap-10 px-4 py-14 md:grid-cols-[1fr_1.1fr] md:py-20">
-        <div>
-          <SectionTitle eyebrow="Indikator kedalaman" title="Makin lama dibiarkan, makin keras sinyalnya.">
-            Setiap laporan punya kedalaman. Petugas melihat antrean mulai dari laporan yang paling dalam, jadi yang
-            terlama dan paling banyak didukung tidak bisa terlewat.
-          </SectionTitle>
-          <div className="mt-6 rounded-2xl bg-abyss-900 p-4 font-mono text-sm text-sonar-200">
-            kedalaman = bobot × (100 m × hari + 400 m × ln(1 + dukungan))
-          </div>
-          <ul className="mt-5 space-y-3 text-sm">
-            <Point icon={Timer}>Setiap hari dibiarkan, laporan tenggelam 100 m.</Point>
-            <Point icon={Users}>
-              Dukungan menambah kedalaman secara <b>logaritmik</b>: dukungan awal berdampak besar, sesudahnya makin kecil —
-              laporan dari daerah sepi tidak kalah oleh yang viral.
-            </Point>
-            <Point icon={Scale}>Kategori berbahaya (jalan berlubang, kabel, pohon) tenggelam 1,5× lebih cepat.</Point>
           </ul>
         </div>
-        <Card className="p-5 md:p-6">
-          <p className="text-sm font-semibold">Zona kedalaman</p>
-          <ol className="mt-4 flex flex-col gap-[2px] overflow-hidden rounded-xl">
-            {ZONES.map((z, i) => (
-              <li key={z.id} className="flex items-center gap-4 bg-foam p-3">
-                <span className="h-10 w-2.5 shrink-0 rounded-full" style={{ background: z.color }} aria-hidden="true" />
-                <div className="flex-1">
-                  <p className="font-semibold">
-                    {z.name}{' '}
-                    <span className="font-mono text-xs font-normal text-ink-2">
-                      {z.max === Infinity ? `≥ ${nf.format(z.min)} m` : `${nf.format(z.min)}–${nf.format(z.max)} m`}
-                    </span>
-                  </p>
-                  <p className="text-sm text-ink-2">{z.desc}</p>
-                </div>
-                <span className="font-mono text-xs text-ink-2">P{ZONES.length - i}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-3 text-xs text-ink-2">P1 = prioritas tertinggi. Nama zona mengikuti lapisan laut sungguhan.</p>
-        </Card>
       </section>
 
-      {/* ---------- SDG 16 ---------- */}
-      <section className="bg-abyss-900 py-14 text-white md:py-20">
-        <div className="mx-auto w-full max-w-6xl px-4">
-          <SectionTitle dark eyebrow="Sub-tema 1 · SDG 16" title="Pelayanan publik yang transparan dan akuntabel.">
-            Sonar menyasar tiga target SDG 16 secara langsung.
-          </SectionTitle>
-          <div className="mt-8 grid gap-4 md:grid-cols-3">
-            {SDG.map((g) => (
-              <div key={g.code} className="rounded-2xl bg-white/5 p-5 ring-1 ring-white/10">
-                <p className="font-mono text-sm text-sonar-300">Target {g.code}</p>
-                <h3 className="mt-2 font-bold">{g.title}</h3>
-                <p className="mt-1.5 text-sm text-white/70">{g.text}</p>
-              </div>
-            ))}
+      <footer className="bg-ink text-white">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-8 gap-y-5 px-4 py-10 md:px-6">
+          <div className="flex items-center gap-3">
+            <Logo light className="size-9" />
+            <div>
+              <p className="font-display text-[26px] leading-none font-bold">Sonar</p>
+              <p className="mt-1 text-[14px] text-white/70">Web Application Competition Techcomfest 2027 — Champions of the Deep</p>
+            </div>
           </div>
-          <div className="mt-10 flex flex-wrap gap-3">
-            <Button to="/lapor" variant="sonar" size="lg">
-              Coba laporkan kerusakan
-            </Button>
-            <Button to="/pantau" variant="dark" size="lg">
-              Lihat statistik penanganan
-            </Button>
-          </div>
+          <Link
+            to="/petugas"
+            className="text-[15px] font-semibold underline decoration-white/40 underline-offset-4 hover:decoration-white"
+          >
+            Masuk sebagai petugas
+          </Link>
         </div>
-      </section>
-
-      <footer className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-xs text-ink-2">
-        <p>Sonar · Web Application Competition Techcomfest 2027. Laporan pada peta adalah data simulasi untuk demo.</p>
-        <Link to="/petugas" className="font-semibold text-ink hover:underline">
-          Masuk sebagai petugas →
-        </Link>
       </footer>
     </>
   )
 }
 
-function HeroStat({ label, value }) {
+function WorkedExample({ report: r }) {
+  const zone = zoneOf(r.depth_m)
+  return (
+    <p className="mt-4 max-w-3xl text-[16px] leading-relaxed text-white/80 md:text-[17px]">
+      Contoh dari data saat ini, laporan terdalam ({r.category_label.toLowerCase()}, {1 + r.support_count} warga):{' '}
+      <span className="whitespace-nowrap">
+        {nf2.format(Number(r.weight))} × (100 m × {nf2.format(Number(r.days_open))} hari + 400 m × ln(1 + {r.support_count}))
+      </span>{' '}
+      = <strong className="text-white">{formatDepth(r.depth_m)}</strong>, {zone.name}.{' '}
+      <Link to={`/laporan/${r.code}`} className="font-semibold text-white underline underline-offset-4">
+        Buka laporannya
+      </Link>
+    </p>
+  )
+}
+
+function Factor({ title, children }) {
   return (
     <div>
-      <dt className="text-xs text-white/55">{label}</dt>
-      <dd className="mt-1 text-xl font-bold md:text-2xl">{value}</dd>
+      <h3 className="text-[22px] font-semibold">{title}</h3>
+      <p className="mt-2 text-[16px] leading-relaxed text-white/80">{children}</p>
     </div>
   )
 }
 
-function Point({ icon: Icon, children }) {
+function Figure({ value, label }) {
   return (
-    <li className="flex gap-3">
-      <Icon className="mt-0.5 size-4 shrink-0 text-sonar-700" aria-hidden="true" />
-      <span className="text-ink-2">{children}</span>
-    </li>
+    <div>
+      <dd className="font-display text-[44px] leading-none font-bold tabular-nums md:text-[52px]">{value}</dd>
+      <dt className="mt-2 text-[15px] text-ink-2">{label}</dt>
+    </div>
+  )
+}
+
+// Diagram cara kerja deteksi Sonar (bukan peta sungguhan): radius 100 m dari titik pelapor.
+function ScanDiagram() {
+  // Koordinat dalam viewBox 560×420; pusat (280,210); 100 m = 150 px.
+  const C = { x: 280, y: 210 }
+  const A = { x: 293.5, y: 186.6 } // 18 m, kategori sama
+  const B = { x: 189.8, y: 177.2 } // 64 m
+  const D = { x: 448.9, y: 307.5 } // 130 m, di luar radius
+  const pct = (p) => ({ left: `${(p.x / 560) * 100}%`, top: `${(p.y / 420) * 100}%` })
+  return (
+    <figure className="m-0">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-foam">
+        <svg viewBox="0 0 560 420" className="absolute inset-0 size-full" aria-hidden="true">
+          {Array.from({ length: 13 }, (_, i) => (
+            <line key={`v${i}`} x1={i * 46.7} y1="0" x2={i * 46.7} y2="420" stroke="#e3e6e8" />
+          ))}
+          {Array.from({ length: 10 }, (_, i) => (
+            <line key={`h${i}`} x1="0" y1={i * 46.7} x2="560" y2={i * 46.7} stroke="#e3e6e8" />
+          ))}
+          <circle cx={C.x} cy={C.y} r="150" fill="#ff5a1f" fillOpacity=".06" stroke="#0b1820" strokeOpacity=".55" strokeDasharray="6 6" />
+          <line x1={A.x} y1={A.y} x2="352" y2="128" stroke="#0b1820" strokeWidth="1.5" />
+          <circle cx={B.x} cy={B.y} r="9" fill={ZONES[1].color} stroke="#fff" strokeWidth="3" />
+          <circle cx={A.x} cy={A.y} r="10" fill={ZONES[2].color} stroke="#fff" strokeWidth="3" />
+          <circle cx={D.x} cy={D.y} r="8" fill="#fff" stroke="#8a969d" strokeWidth="2.5" />
+          <circle cx={C.x} cy={C.y} r="11" fill="#ff5a1f" stroke="#fff" strokeWidth="3.5" />
+        </svg>
+
+        <span className="halo absolute -translate-x-1/2 translate-y-4 text-[13px] font-semibold whitespace-nowrap md:text-[14px]" style={pct(C)}>
+          Titik yang kamu tandai
+        </span>
+        <span className="absolute -translate-x-1/2 -translate-y-1/2 rounded-[3px] bg-white px-1.5 text-[13px] text-ink-2" style={pct({ x: 174, y: 322 })}>
+          radius 100 m
+        </span>
+        <span className="halo absolute -translate-x-full -translate-y-[155%] pr-1 text-right text-[13px] leading-tight whitespace-nowrap md:text-[14px]" style={pct(B)}>
+          Lampu jalan mati
+          <br />
+          <span className="text-ink-2">64 m</span>
+        </span>
+        <span className="halo absolute -translate-x-1/2 translate-y-3 text-center text-[13px] leading-tight whitespace-nowrap text-ink-2" style={pct(D)}>
+          130 m, di luar radius
+        </span>
+        <div
+          className="absolute w-[min(48%,210px)] -translate-y-[85%] rounded-md border border-ink/15 bg-white p-2.5 shadow-sm md:p-3"
+          style={{ top: pct({ x: 352, y: 128 }).top, left: 'min(62.86%, calc(97% - min(48%, 210px)))' }}
+        >
+          <p className="text-[14px] leading-tight font-semibold md:text-[15px]">Jalan berlubang · 18 m</p>
+          <p className="text-[13px] text-ink-2">kategori sama, 14 warga</p>
+          <span className="mt-2 inline-flex h-7 items-center rounded-[4px] bg-sonar-400 px-2.5 text-[13px] font-semibold text-ink">Dukung</span>
+        </div>
+      </div>
+      <figcaption className="mt-3 text-[14px] text-ink-2">Ilustrasi: laporan dalam lingkaran ikut dipindai, yang di luar diabaikan.</figcaption>
+    </figure>
   )
 }

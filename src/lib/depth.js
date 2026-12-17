@@ -10,7 +10,8 @@
 export const DAY_METERS = 100
 export const SUPPORT_METERS = 400
 
-// Zona mengikuti lapisan laut sungguhan. Warnanya satu hue (biru) dari terang ke gelap.
+// Zona mengikuti lapisan laut sungguhan. Warnanya satu hue (biru laut) dari terang ke gelap.
+// `ink` = warna teks yang terbaca di atas warna zona itu.
 export const ZONES = [
   {
     id: 'cahaya',
@@ -18,7 +19,8 @@ export const ZONES = [
     short: 'Cahaya',
     min: 0,
     max: 200,
-    color: '#84b9f3',
+    color: '#6fbbdc',
+    ink: '#0b1820',
     desc: 'Baru masuk, masih dekat permukaan.',
   },
   {
@@ -27,7 +29,8 @@ export const ZONES = [
     short: 'Senja',
     min: 200,
     max: 1000,
-    color: '#338ced',
+    color: '#2b8cc0',
+    ink: '#0b1820',
     desc: 'Mulai tenggelam — perlu perhatian.',
   },
   {
@@ -36,7 +39,8 @@ export const ZONES = [
     short: 'Tengah Malam',
     min: 1000,
     max: 4000,
-    color: '#1b64be',
+    color: '#165a92',
+    ink: '#ffffff',
     desc: 'Lama dibiarkan atau banyak didukung — prioritas tinggi.',
   },
   {
@@ -45,10 +49,24 @@ export const ZONES = [
     short: 'Abisal',
     min: 4000,
     max: Infinity,
-    color: '#0e3d7e',
+    color: '#0b2f5a',
+    ink: '#ffffff',
     desc: 'Terlalu lama tenggelam — sinyal paling keras.',
   },
 ]
+
+// Batas bawah gambar untuk Zona Abisal (zona terakhir tidak punya batas).
+const ABYSS_FLOOR = 12000
+
+// Posisi vertikal (0–1) di kolom air: empat zona sama tinggi, linier di dalam tiap zona.
+export function depthPosition(depth) {
+  const d = Math.max(0, Number(depth) || 0)
+  const i = zoneIndex(d)
+  const z = ZONES[i]
+  const max = z.max === Infinity ? ABYSS_FLOOR : z.max
+  const within = Math.min(0.94, Math.max(0.06, (d - z.min) / (max - z.min)))
+  return (i + within) / ZONES.length
+}
 
 export function zoneOf(depth) {
   const d = Number(depth) || 0

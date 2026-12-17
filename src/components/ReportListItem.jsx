@@ -21,33 +21,33 @@ export default function ReportListItem({ report: r, active = false, onSelect }) 
     )
 
   return (
-    <div className={`flex gap-3 p-3 transition-colors ${active ? 'bg-sonar-400/10' : 'hover:bg-foam'}`}>
+    <div className={`flex gap-3 px-4 py-3 transition-colors ${active ? 'bg-sonar-200/45' : 'hover:bg-foam'}`}>
       {hit(
         'shrink-0',
-        <ReportPhoto path={r.thumb_path || r.photo_path} category={r.category} className="size-16 rounded-xl" />,
+        <ReportPhoto path={r.thumb_path || r.photo_path} category={r.category} className="size-16 rounded-md" />,
         onSelect ? `Tampilkan ${r.category_label} di peta` : undefined,
       )}
       <div className="min-w-0 flex-1">
         {hit(
           'block w-full text-left',
           <>
-            <p className="truncate text-sm font-semibold">{r.category_label}</p>
-            <p className="line-clamp-1 text-xs text-ink-2">{r.description || 'Tanpa keterangan'}</p>
+            <p className="truncate text-[16px] font-semibold">{r.category_label}</p>
+            <p className="line-clamp-1 text-[14px] text-ink-2">{r.description || 'Tanpa keterangan'}</p>
           </>,
         )}
-        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           {r.status === 'selesai' ? <StatusBadge status="selesai" /> : <ZoneBadge depth={r.depth_m} />}
           {r.status === 'diproses' && <StatusBadge status="diproses" />}
-          <span className="inline-flex items-center gap-1 text-xs text-ink-2" title="Warga terdampak (pelapor + pendukung)">
+          <span className="inline-flex items-center gap-1 text-[13px] text-ink-2" title="Warga terdampak (pelapor + pendukung)">
             <Users className="size-3.5" aria-hidden="true" />
             {1 + r.support_count}
           </span>
-          <span className="text-xs text-ink-2">· {timeAgo(r.created_at)}</span>
+          <span className="text-[13px] text-ink-2">{timeAgo(r.created_at)}</span>
         </div>
       </div>
       <Link
         to={href}
-        className="self-center rounded-lg p-1.5 text-ink-2 hover:bg-white hover:text-ink"
+        className="self-center rounded-md p-1.5 text-ink-2 hover:bg-white hover:text-ink"
         aria-label={`Buka detail laporan ${r.code}`}
       >
         <ChevronRight className="size-5" aria-hidden="true" />
