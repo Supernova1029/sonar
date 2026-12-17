@@ -1,0 +1,16 @@
+node_modules
+dist
+.env
+.env.local
+.env.*.local
+.vercel
+*.log
+
+# Editor
+.idea/
+.vscode/
+.DS_Store
+
+# Asisten / tooling lokal (tidak ikut ke repo)
+.claude/
+CLAUDE.md

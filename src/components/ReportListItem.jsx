@@ -1,0 +1,57 @@
+import { Link } from 'react-router'
+import { ChevronRight, Users } from 'lucide-react'
+import ReportPhoto from './ReportPhoto.jsx'
+import { ZoneBadge } from './badges.jsx'
+import { StatusBadge } from '../lib/status.jsx'
+import { timeAgo } from '../lib/format.js'
+
+// Satu baris laporan. Dengan onSelect: klik memilih laporan di peta.
+// Tanpa onSelect: klik langsung membuka halaman detail.
+export default function ReportListItem({ report: r, active = false, onSelect }) {
+  const href = `/laporan/${r.code}`
+  const hit = (className, children, label) =>
+    onSelect ? (
+      <button type="button" onClick={onSelect} className={className} aria-label={label}>
+        {children}
+      </button>
+    ) : (
+      <Link to={href} className={className} aria-label={label}>
+        {children}
+      </Link>
+    )
+
+  return (
+    <div className={`flex gap-3 p-3 transition-colors ${active ? 'bg-sonar-400/10' : 'hover:bg-foam'}`}>
+      {hit(
+        'shrink-0',
+        <ReportPhoto path={r.thumb_path || r.photo_path} category={r.category} className="size-16 rounded-xl" />,
+        onSelect ? `Tampilkan ${r.category_label} di peta` : undefined,
+      )}
+      <div className="min-w-0 flex-1">
+        {hit(
+          'block w-full text-left',
+          <>
+            <p className="truncate text-sm font-semibold">{r.category_label}</p>
+            <p className="line-clamp-1 text-xs text-ink-2">{r.description || 'Tanpa keterangan'}</p>
+          </>,
+        )}
+        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          {r.status === 'selesai' ? <StatusBadge status="selesai" /> : <ZoneBadge depth={r.depth_m} />}
+          {r.status === 'diproses' && <StatusBadge status="diproses" />}
+          <span className="inline-flex items-center gap-1 text-xs text-ink-2" title="Warga terdampak (pelapor + pendukung)">
+            <Users className="size-3.5" aria-hidden="true" />
+            {1 + r.support_count}
+          </span>
+          <span className="text-xs text-ink-2">· {timeAgo(r.created_at)}</span>
+        </div>
+      </div>
+      <Link
+        to={href}
+        className="self-center rounded-lg p-1.5 text-ink-2 hover:bg-white hover:text-ink"
+        aria-label={`Buka detail laporan ${r.code}`}
+      >
+        <ChevronRight className="size-5" aria-hidden="true" />
+      </Link>
+    </div>
+  )
+}

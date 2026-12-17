@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Laut dalam: warna dasar antarmuka */
+  --color-abyss-950: #020b16;
+  --color-abyss-900: #061a2e;
+  --color-abyss-800: #0b2a47;
+  --color-abyss-700: #123a5f;
+  --color-sonar-200: #99f6e4;
+  --color-sonar-300: #5eead4;
+  --color-sonar-400: #2dd4bf;
+  --color-sonar-500: #14b8a6;
+  --color-sonar-700: #0f766e;
+  --color-foam: #f3f8fb;
+  --color-ink: #0b1b2b;
+  --color-ink-2: #4a5b6d;
+  --color-line: #dfe8f0;
+  --color-danger: #b4321f;
+
+  /* Zona kedalaman: satu hue, terang → gelap (ramp ordinal, lolos validasi kontras) */
+  --color-zone-cahaya: #84b9f3;
+  --color-zone-senja: #338ced;
+  --color-zone-malam: #1b64be;
+  --color-zone-abisal: #0e3d7e;
+
+  /* Status: selalu dipasangkan dengan ikon + label, tidak pernah warna saja */
+  --color-st-good: #0aac23;
+  --color-st-warn: #fbb315;
+  --color-st-serious: #f18a59;
+  --color-st-neutral: #7b8a9a;
+
+  --animate-sonar-ping: sonar-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-sweep: sweep 5s linear infinite;
+  --animate-blip: blip 5s ease-out infinite;
+
+  @keyframes sonar-ping {
+    0% { transform: scale(1); opacity: 0.9; }
+    100% { transform: scale(2.6); opacity: 0; }
+  }
+  @keyframes sweep {
+    to { transform: rotate(360deg); }
+  }
+  @keyframes blip {
+    0%, 100% { opacity: 0.2; }
+    8% { opacity: 1; }
+    45% { opacity: 0.55; }
+  }
+}
+
+/* Keyframes untuk CSS non-utility (pin peta) */
+@keyframes sonar-ping {
+  0% { transform: scale(1); opacity: 0.9; }
+  100% { transform: scale(2.6); opacity: 0; }
+}
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-foam font-sans text-ink antialiased; }
+  :focus-visible { outline: 2px solid var(--color-sonar-500); outline-offset: 2px; }
+}
+
+/* ---------- Peta (Leaflet) ---------- */
+.leaflet-container { font-family: inherit; background: #e9eef2; }
+.leaflet-popup-content-wrapper { border-radius: 14px; box-shadow: 0 8px 24px rgb(6 26 46 / 0.18); }
+.leaflet-popup-content { margin: 12px; font-size: 13px; line-height: 1.4; }
+.leaflet-tooltip.sonar-distance {
+  background: var(--color-abyss-900); color: #fff; border: 0; border-radius: 999px;
+  padding: 2px 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 600; box-shadow: none;
+}
+.leaflet-tooltip.sonar-distance::before { display: none; }
+
+.sonar-pin-wrap { background: none; border: 0; }
+.sonar-pin {
+  display: block; position: relative;
+  width: var(--size); height: var(--size); border-radius: 9999px;
+  background: var(--c);
+  box-shadow: 0 0 0 2px #fff, 0 1px 4px rgb(2 11 22 / 0.45);
+}
+.sonar-pin--done { background: #fff; box-shadow: 0 0 0 2px var(--color-st-good), 0 1px 3px rgb(2 11 22 / 0.3); }
+.sonar-pin--done::before {
+  content: ""; position: absolute; inset: 3px; border-radius: 9999px; background: var(--color-st-good);
+}
+.sonar-pin--selected { box-shadow: 0 0 0 3px var(--color-sonar-400), 0 0 0 5px #fff, 0 2px 8px rgb(2 11 22 / 0.5); z-index: 1; }
+.sonar-pin--pulse::after {
+  content: ""; position: absolute; inset: -2px; border-radius: 9999px;
+  border: 2px solid var(--c);
+  animation: sonar-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.sonar-pin--me {
+  background: var(--color-sonar-400);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 7px rgb(20 184 166 / 0.35), 0 2px 6px rgb(2 11 22 / 0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

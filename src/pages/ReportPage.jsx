@@ -1,0 +1,553 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import L from 'leaflet'
+import { Circle, MapContainer, Marker, Tooltip, ZoomControl, useMap, useMapEvents } from 'react-leaflet'
+import { ArrowRight, Camera, Check, CircleCheck, LocateFixed, Radar, ThumbsUp, Users, X } from 'lucide-react'
+import { CATEGORIES, CategoryIcon } from '../lib/categories.jsx'
+import { BaseTiles, DEFAULT_CENTER, SCAN_RADIUS, meIcon, pinIcon } from '../lib/map.jsx'
+import { createReport, sonarScan, supportReport, uploadPhoto } from '../lib/api.js'
+import { ensureSession } from '../lib/supabase.js'
+import { compressPhoto } from '../lib/image.js'
+import { formatDistance, nf, timeAgo } from '../lib/format.js'
+import { wait } from '../lib/hooks.js'
+import { StatusBadge } from '../lib/status.jsx'
+import { Button, Card, ErrorNote } from '../components/ui.jsx'
+import { CodeChip, ZoneBadge } from '../components/badges.jsx'
+import ReportPhoto from '../components/ReportPhoto.jsx'
+
+const MIN_SCAN_MS = 1400 // animasi sonar minimal terlihat sekian lama
+const PULSE_MS = 1400
+
+export default function ReportPage() {
+  const [pin, setPin] = useState(null)
+  const [accuracy, setAccuracy] = useState(null)
+  const [geo, setGeo] = useState('idle') // idle | locating | ok | denied
+  const [category, setCategory] = useState(null)
+  const [scan, setScan] = useState({ state: 'idle', results: [], error: null })
+  const [phase, setPhase] = useState('setup') // setup | decide | form | supported | done
+  const [supported, setSupported] = useState(null)
+  const [done, setDone] = useState(null)
+
+  const locate = useCallback(() => {
+    if (!('geolocation' in navigator)) {
+      setGeo('denied')
+      return
+    }
+    setGeo('locating')
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setPin({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+        setAccuracy(pos.coords.accuracy)
+        setGeo('ok')
+      },
+      () => setGeo('denied'),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
+    )
+  }, [])
+
+  useEffect(() => {
+    locate()
+  }, [locate])
+
+  // Setiap kali titik atau kategori berubah, Sonar memindai ulang radius 100 m.
+  useEffect(() => {
+    if (!pin || !category) return
+    let cancelled = false
+    setScan({ state: 'scanning', results: [], error: null })
+    setPhase('setup')
+    const timer = setTimeout(async () => {
+      try {
+        const [results] = await Promise.all([sonarScan(pin.lat, pin.lng, SCAN_RADIUS), wait(MIN_SCAN_MS)])
+        if (cancelled) return
+        // Kategori yang sama didahulukan, lalu yang paling dekat.
+        const sorted = [...(results ?? [])].sort(
+          (a, b) => (b.category === category) - (a.category === category) || a.distance_m - b.distance_m,
+        )
+        setScan({ state: 'done', results: sorted, error: null })
+        setPhase(sorted.length ? 'decide' : 'form')
+      } catch (error) {
+        if (!cancelled) setScan({ state: 'error', results: [], error })
+      }
+    }, 350)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [pin, category])
+
+  function movePin(latlng) {
+    setPin({ lat: latlng.lat, lng: latlng.lng })
+    setAccuracy(null)
+  }
+
+  function reset() {
+    setCategory(null)
+    setScan({ state: 'idle', results: [], error: null })
+    setPhase('setup')
+    setSupported(null)
+    setDone(null)
+  }
+
+  if (phase === 'done' && done) return <DonePanel result={done} onAgain={reset} />
+  if (phase === 'supported' && supported) return <SupportedPanel report={supported} onAgain={reset} />
+
+  const steps = [
+    { label: 'Titik lokasi', ok: !!pin },
+    { label: 'Kategori', ok: !!category },
+    { label: 'Deteksi Sonar', ok: scan.state === 'done' },
+    { label: 'Foto & kirim', ok: false },
+  ]
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 md:py-8">
+      <header>
+        <h1 className="text-2xl font-extrabold tracking-tight md:text-3xl">Laporkan kerusakan</h1>
+        <p className="mt-1 text-sm text-ink-2">Tidak perlu membuat akun. Sonar akan memeriksa laporan serupa sebelum laporanmu terkirim.</p>
+        <ol className="mt-4 flex flex-wrap gap-2 text-xs">
+          {steps.map((st, i) => (
+            <li
+              key={st.label}
+              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-semibold ring-1 ${
+                st.ok ? 'bg-sonar-400/15 text-sonar-700 ring-sonar-400/40' : 'bg-white text-ink-2 ring-line'
+              }`}
+            >
+              {st.ok ? <Check className="size-3.5" aria-hidden="true" /> : <span className="font-mono">{i + 1}</span>}
+              {st.label}
+            </li>
+          ))}
+        </ol>
+      </header>
+
+      <div className="mt-5 grid gap-5 lg:grid-cols-[1.25fr_1fr]">
+        {/* ---------- Peta & titik ---------- */}
+        <Card className="overflow-hidden lg:sticky lg:top-20 lg:self-start">
+          <div className="relative h-[46dvh] min-h-72 lg:h-[560px]">
+            <MapContainer center={DEFAULT_CENTER} zoom={17} zoomControl={false} className="h-full w-full">
+              <BaseTiles />
+              <ZoomControl position="topright" />
+              <PinPicker onPick={movePin} />
+              <Recenter pin={pin} />
+              {pin && (
+                <>
+                  <Circle
+                    center={[pin.lat, pin.lng]}
+                    radius={SCAN_RADIUS}
+                    pathOptions={{ color: '#14b8a6', weight: 1.5, dashArray: '4 6', fillColor: '#2dd4bf', fillOpacity: 0.07 }}
+                  />
+                  <SonarPulse center={pin} active={scan.state === 'scanning'} />
+                  <Marker
+                    position={[pin.lat, pin.lng]}
+                    icon={meIcon}
+                    draggable
+                    eventHandlers={{ dragend: (e) => movePin(e.target.getLatLng()) }}
+                  />
+                </>
+              )}
+              {scan.state === 'done' &&
+                scan.results.map((r) => (
+                  <Marker key={r.id} position={[r.lat, r.lng]} icon={pinIcon(r.depth_m, r.status)}>
+                    <Tooltip permanent direction="top" className="sonar-distance">
+                      {formatDistance(r.distance_m)}
+                    </Tooltip>
+                  </Marker>
+                ))}
+            </MapContainer>
+            <div className="pointer-events-none absolute top-3 left-3 z-[1000] max-w-[75%]">
+              <MapStatus pin={pin} geo={geo} accuracy={accuracy} scan={scan} category={category} />
+            </div>
+            <div className="absolute bottom-6 left-3 z-[1000]">
+              <Button size="sm" variant="ghost" onClick={locate} loading={geo === 'locating'} className="shadow-md">
+                <LocateFixed className="size-4" aria-hidden="true" />
+                Lokasiku
+              </Button>
+            </div>
+          </div>
+          <p className="border-t border-line px-4 py-2.5 text-xs text-ink-2">
+            Ketuk peta atau geser pin hijau ke titik kerusakan. Lingkaran putus-putus = radius pemindaian {SCAN_RADIUS} m.
+          </p>
+        </Card>
+
+        {/* ---------- Kategori & langkah berikutnya ---------- */}
+        <div className="space-y-5">
+          <Card className="p-4 md:p-5">
+            <h2 className="font-bold">Apa yang rusak?</h2>
+            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
+              {CATEGORIES.map((c) => {
+                const active = category === c.id
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setCategory(c.id)}
+                    aria-pressed={active}
+                    className={`flex min-h-12 items-center gap-2 rounded-xl p-2.5 text-left text-sm font-medium ring-1 transition-colors ${
+                      active ? 'bg-abyss-900 text-white ring-abyss-900' : 'bg-white ring-line hover:ring-sonar-400'
+                    }`}
+                  >
+                    <CategoryIcon id={c.id} className={`size-5 shrink-0 ${active ? 'text-sonar-300' : 'text-abyss-700'}`} />
+                    <span className="leading-tight">{c.short}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </Card>
+
+          {scan.state === 'error' && <ErrorNote error={scan.error} onRetry={() => setPin((p) => (p ? { ...p } : p))} />}
+
+          {phase === 'decide' && (
+            <DecidePanel
+              results={scan.results}
+              category={category}
+              onSupported={(r) => {
+                setSupported(r)
+                setPhase('supported')
+              }}
+              onContinue={() => setPhase('form')}
+            />
+          )}
+
+          {phase === 'form' && (
+            <ReportForm
+              pin={pin}
+              category={category}
+              firstHere={scan.results.length === 0}
+              onDone={(res) => {
+                setDone(res)
+                setPhase('done')
+              }}
+            />
+          )}
+
+          {phase === 'setup' && scan.state !== 'scanning' && (
+            <p className="rounded-xl bg-white p-4 text-sm text-ink-2 ring-1 ring-line">
+              {!pin ? 'Tandai titik kerusakan di peta' : 'Pilih kategori kerusakan'} untuk memulai deteksi Sonar.
+            </p>
+          )}
+          {scan.state === 'scanning' && (
+            <p className="flex items-center gap-3 rounded-xl bg-abyss-900 p-4 text-sm text-white">
+              <Radar className="size-5 animate-spin text-sonar-300 [animation-duration:2s]" aria-hidden="true" />
+              Sonar memindai laporan dalam radius {SCAN_RADIUS} m…
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ---------- Komponen peta ---------- */
+
+function PinPicker({ onPick }) {
+  useMapEvents({ click: (e) => onPick(e.latlng) })
+  return null
+}
+
+function Recenter({ pin }) {
+  const map = useMap()
+  useEffect(() => {
+    if (pin) map.flyTo([pin.lat, pin.lng], Math.max(map.getZoom(), 17), { duration: 0.5 })
+  }, [pin, map])
+  return null
+}
+
+// Gelombang sonar: tiga lingkaran (dalam meter, bukan piksel) memancar dari titik.
+function SonarPulse({ center, active }) {
+  const map = useMap()
+  useEffect(() => {
+    if (!active) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const rings = [0, 1, 2].map(() =>
+      L.circle([center.lat, center.lng], { radius: 1, color: '#14b8a6', weight: 2, fill: false, interactive: false }).addTo(map),
+    )
+    const start = performance.now()
+    let raf
+    const tick = (now) => {
+      const t = (now - start) / PULSE_MS
+      rings.forEach((ring, i) => {
+        const p = (t + i / 3) % 1
+        ring.setRadius(Math.max(1, p * SCAN_RADIUS))
+        ring.setStyle({ opacity: (1 - p) * 0.9 })
+      })
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => {
+      cancelAnimationFrame(raf)
+      rings.forEach((r) => r.remove())
+    }
+  }, [active, center, map])
+  return null
+}
+
+function MapStatus({ pin, geo, accuracy, scan }) {
+  let text = null
+  if (geo === 'locating') text = 'Mencari lokasimu…'
+  else if (!pin && geo === 'denied') text = 'Izin lokasi tidak tersedia — ketuk peta untuk menandai titik.'
+  else if (!pin) text = 'Ketuk peta untuk menandai titik kerusakan.'
+  else if (scan.state === 'scanning') text = `Memindai radius ${SCAN_RADIUS} m…`
+  else if (scan.state === 'done')
+    text = scan.results.length ? `${scan.results.length} laporan serupa terdeteksi` : 'Tidak ada laporan serupa di sekitar'
+  else if (accuracy && accuracy > 40) text = `Akurasi GPS ±${Math.round(accuracy)} m — geser pin bila kurang tepat.`
+  if (!text) return null
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full bg-abyss-900/90 px-3 py-1.5 text-xs font-medium text-white shadow-md">
+      {scan.state === 'scanning' && <span className="size-2 animate-pulse rounded-full bg-sonar-300" aria-hidden="true" />}
+      {text}
+    </span>
+  )
+}
+
+/* ---------- Panel: laporan serupa ditemukan ---------- */
+
+function DecidePanel({ results, category, onSupported, onContinue }) {
+  const [busyId, setBusyId] = useState(null)
+  const [error, setError] = useState(null)
+
+  async function support(r) {
+    setBusyId(r.id)
+    setError(null)
+    try {
+      const count = await supportReport(r.id)
+      onSupported({ ...r, support_count: count })
+    } catch (e) {
+      setError(e)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  return (
+    <Card className="p-4 md:p-5">
+      <div className="flex items-start gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-abyss-900 text-sonar-300">
+          <Radar className="size-5" aria-hidden="true" />
+        </span>
+        <div>
+          <h2 className="font-bold">
+            Sonar menemukan {results.length} laporan dalam radius {SCAN_RADIUS} m
+          </h2>
+          <p className="mt-0.5 text-sm text-ink-2">
+            Kalau salah satunya kerusakan yang sama, cukup tekan <b className="text-ink">Dukung</b>. Laporan itu makin dalam
+            dan makin cepat masuk antrean petugas — tidak perlu lapor ulang.
+          </p>
+        </div>
+      </div>
+
+      <ul className="mt-4 space-y-2">
+        {results.map((r) => (
+          <li key={r.id} className={`rounded-xl p-3 ring-1 ${r.category === category ? 'bg-sonar-400/8 ring-sonar-400/50' : 'ring-line'}`}>
+            <div className="flex gap-3">
+              <ReportPhoto path={r.thumb_path || r.photo_path} category={r.category} className="size-16 shrink-0 rounded-lg" />
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <p className="text-sm font-semibold">{r.category_label}</p>
+                  {r.category === category && (
+                    <span className="rounded-full bg-sonar-400/20 px-1.5 py-px text-[10px] font-bold text-sonar-700 uppercase">
+                      kategori sama
+                    </span>
+                  )}
+                </div>
+                <p className="line-clamp-2 text-xs text-ink-2">{r.description || 'Tanpa keterangan'}</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-ink-2">
+                  <span className="font-mono font-semibold text-ink">{formatDistance(r.distance_m)}</span>
+                  <ZoneBadge depth={r.depth_m} />
+                  {r.status === 'diproses' && <StatusBadge status="diproses" />}
+                  <span className="inline-flex items-center gap-1">
+                    <Users className="size-3.5" aria-hidden="true" />
+                    {1 + r.support_count}
+                  </span>
+                  <span>· {timeAgo(r.created_at)}</span>
+                </div>
+              </div>
+            </div>
+            <div className="mt-3 flex gap-2">
+              <Button size="sm" variant="sonar" className="flex-1" loading={busyId === r.id} disabled={!!busyId} onClick={() => support(r)}>
+                <ThumbsUp className="size-4" aria-hidden="true" />
+                Dukung — ini kerusakan yang sama
+              </Button>
+              <Button size="sm" variant="ghost" to={`/laporan/${r.code}`}>
+                Lihat
+              </Button>
+            </div>
+          </li>
+        ))}
+      </ul>
+      {error && <ErrorNote error={error} className="mt-3" />}
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+        <p className="text-sm text-ink-2">Bukan kerusakan yang sama?</p>
+        <Button variant="ghost" onClick={onContinue}>
+          Buat laporan baru
+          <ArrowRight className="size-4" aria-hidden="true" />
+        </Button>
+      </div>
+    </Card>
+  )
+}
+
+/* ---------- Panel: formulir foto & keterangan ---------- */
+
+function ReportForm({ pin, category, firstHere, onDone }) {
+  const [photo, setPhoto] = useState(null)
+  const [description, setDescription] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [stage, setStage] = useState('')
+  const [error, setError] = useState(null)
+
+  async function submit(e) {
+    e.preventDefault()
+    if (!photo || !pin || !category) return
+    setBusy(true)
+    setError(null)
+    try {
+      setStage('Mengompres foto…')
+      const { full, thumb } = await compressPhoto(photo)
+      setStage('Mengunggah foto…')
+      await ensureSession() // satu sesi untuk kedua unggahan
+      const [photoPath, thumbPath] = await Promise.all([uploadPhoto(full, 'foto'), uploadPhoto(thumb, 'thumb')])
+      setStage('Menyimpan laporan…')
+      const res = await createReport({ category, description, lat: pin.lat, lng: pin.lng, photoPath, thumbPath })
+      onDone(res)
+    } catch (err) {
+      setError(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card className="p-4 md:p-5">
+      {firstHere && (
+        <p className="mb-4 flex gap-2 rounded-xl bg-sonar-400/10 p-3 text-sm text-sonar-700">
+          <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          Sonar tidak menemukan laporan serupa dalam {SCAN_RADIUS} m. Kamu yang pertama melapor di titik ini.
+        </p>
+      )}
+      <form onSubmit={submit} className="space-y-4">
+        <PhotoField file={photo} onChange={setPhoto} />
+        <label className="block">
+          <span className="text-sm font-semibold">
+            Keterangan <span className="font-normal text-ink-2">(opsional)</span>
+          </span>
+          <textarea
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            maxLength={500}
+            rows={3}
+            placeholder="Contoh: lubang ±50 cm di lajur kiri, sering bikin motor oleng saat hujan."
+            className="mt-2 w-full resize-y rounded-xl bg-foam p-3 text-sm ring-1 ring-line placeholder:text-ink-2/70 focus:bg-white focus:ring-2 focus:ring-sonar-400 focus:outline-none"
+          />
+          <span className="mt-1 block text-right font-mono text-[11px] text-ink-2">{description.length}/500</span>
+        </label>
+        {error && <ErrorNote error={error} />}
+        <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!photo}>
+          {busy ? stage : 'Kirim laporan'}
+        </Button>
+        {!photo && <p className="text-center text-xs text-ink-2">Tambahkan foto dulu untuk mengirim.</p>}
+      </form>
+    </Card>
+  )
+}
+
+function PhotoField({ file, onChange }) {
+  const [url, setUrl] = useState(null)
+  useEffect(() => {
+    if (!file) {
+      setUrl(null)
+      return
+    }
+    const u = URL.createObjectURL(file)
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [file])
+
+  return (
+    <div>
+      <span className="text-sm font-semibold">
+        Foto kerusakan <span className="text-danger">*</span>
+      </span>
+      {url ? (
+        <div className="relative mt-2 overflow-hidden rounded-xl">
+          <img src={url} alt="Pratinjau foto kerusakan" className="max-h-72 w-full object-cover" />
+          <button
+            type="button"
+            onClick={() => onChange(null)}
+            className="absolute top-2 right-2 rounded-full bg-abyss-900/80 p-1.5 text-white hover:bg-abyss-900"
+            aria-label="Hapus foto"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+        </div>
+      ) : (
+        <label className="mt-2 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-line bg-foam px-4 py-8 text-center text-sm text-ink-2 transition-colors hover:border-sonar-400">
+          <Camera className="size-7 text-abyss-700" aria-hidden="true" />
+          <span>
+            <b className="text-ink">Ambil atau pilih foto</b>
+            <br />
+            Otomatis dikompres &amp; data lokasi di foto dihapus
+          </span>
+          <input type="file" accept="image/*" className="sr-only" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
+        </label>
+      )}
+    </div>
+  )
+}
+
+/* ---------- Layar hasil ---------- */
+
+function SupportedPanel({ report, onAgain }) {
+  return (
+    <div className="mx-auto w-full max-w-lg px-4 py-10">
+      <Card className="p-6 text-center">
+        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-sonar-400/15 text-sonar-700">
+          <ThumbsUp className="size-7" aria-hidden="true" />
+        </span>
+        <h1 className="mt-4 text-xl font-extrabold">Dukunganmu tercatat</h1>
+        <p className="mt-2 text-sm text-ink-2">
+          Laporan <b className="text-ink">{report.category_label}</b> kini didukung{' '}
+          <b className="text-ink">{nf.format(1 + Number(report.support_count))} warga</b>. Kedalamannya bertambah, jadi
+          posisinya di antrean petugas ikut naik. Satu laporan dobel berhasil dicegah.
+        </p>
+        <div className="mt-4 flex justify-center">
+          <CodeChip code={report.code} />
+        </div>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <Button to={`/laporan/${report.code}`}>Pantau laporan ini</Button>
+          <Button variant="ghost" onClick={onAgain}>
+            Lapor kerusakan lain
+          </Button>
+        </div>
+      </Card>
+    </div>
+  )
+}
+
+function DonePanel({ result, onAgain }) {
+  return (
+    <div className="mx-auto w-full max-w-lg px-4 py-10">
+      <Card className="p-6 text-center">
+        <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-sonar-400/15 text-sonar-700">
+          <CircleCheck className="size-7" aria-hidden="true" />
+        </span>
+        <h1 className="mt-4 text-xl font-extrabold">Laporan terkirim</h1>
+        <p className="mt-2 text-sm text-ink-2">
+          Status awal: <b className="text-ink">Diterima</b>. Simpan kode lacak ini untuk memantau laporanmu dari perangkat
+          mana pun.
+        </p>
+        <div className="mt-4 flex justify-center">
+          <CodeChip code={result.code} className="px-3 py-2 text-base" />
+        </div>
+        <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-center">
+          <Button to={`/laporan/${result.code}`}>Pantau laporanku</Button>
+          <Button variant="ghost" onClick={onAgain}>
+            Lapor kerusakan lain
+          </Button>
+        </div>
+        <p className="mt-4 text-xs text-ink-2">
+          Laporanmu juga tersimpan di <Link to="/laporanku" className="font-semibold text-ink underline">Laporanku</Link>{' '}
+          di perangkat ini.
+        </p>
+      </Card>
+    </div>
+  )
+}
