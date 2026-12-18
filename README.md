@@ -8,7 +8,8 @@ tersumbat, dan lainnya) sekaligus **mencegah laporan dobel** dan **memastikan la
 
 - **Aplikasi:** _(tautan Vercel)_
 - **Akun demo petugas:** `petugas@sonar.test` / `SonarDemo2027!`
-- Laporan di peta adalah **data simulasi** untuk demo (ditandai "Data simulasi").
+- Laporan di peta adalah **data simulasi** untuk demo (ditandai "Data simulasi"). Fotonya foto ilustrasi
+  berlisensi bebas, lihat [kredit foto](#kredit-foto-data-simulasi).
 
 ## Tangkapan layar
 
@@ -112,7 +113,7 @@ scripts/
   ai-teks.mjs   Menghitung vektor teks kategori untuk AI (sekali saja)
 supabase/
   setup.sql     Skema, RLS, fungsi, storage, realtime
-  seed.sql      Data simulasi demo (Tembalang, Semarang)
+  seed.sql      Data simulasi demo (Tembalang, Semarang), fotonya di public/seed/
 docs/layar/     Tangkapan layar untuk README
 ```
 
@@ -129,3 +130,27 @@ docs/layar/     Tangkapan layar untuk README
 npm install
 npm run dev
 ```
+
+## Kredit foto data simulasi
+
+Foto pada laporan simulasi adalah **foto ilustrasi** dari Wikimedia Commons, bukan foto lokasi sebenarnya di Tembalang.
+Semuanya dipotong ke 4:3 dan dikompres ke WebP (`public/seed/`). Halaman detail laporan juga mencantumkan kreditnya.
+
+| Berkas | Pembuat | Lisensi |
+| --- | --- | --- |
+| [jalan-lubang](https://commons.wikimedia.org/wiki/File:Potholes_in_Bengaluru_road.jpg) | Mallikarjunasj | CC0 |
+| [jalan-kerikil](https://commons.wikimedia.org/wiki/File:KM23-_Weno_Road_Restoration_Project_(7988039).jpg) | Lance Cpl. Trent A. Henry (U.S. Marine Corps) | Domain publik |
+| [jalan-gorong](https://commons.wikimedia.org/wiki/File:Alliance_Enables_Local_Solution_for_Critical_Culvert_Repair_(9613616).jpg) | Cpl. Lilly Ekberg (U.S. Army) | Domain publik |
+| [kabel-semrawut](https://commons.wikimedia.org/wiki/File:Pole-mounted_electrical_transformers_and_tangle_of_wires_Khulna.jpg) | TanvirSdq | CC BY-SA 4.0 |
+| [kabel-tiang-miring](https://commons.wikimedia.org/wiki/File:Leaning_pylon_soggy_ground_wind.jpg) | B137 | CC0 |
+| [pohon-tumbang](https://commons.wikimedia.org/wiki/File:Fallen_Tree_in_Dormer_Place,_Leamington_Spa_(1).jpg) | Vauxford | CC BY-SA 4.0 |
+| [drainase-sampah](https://commons.wikimedia.org/wiki/File:Dirty_estero_(drain)_in_Manila,_Philippines_(3486251054).jpg) | SuSanA Secretariat | CC BY 2.0 |
+| [drainase-genangan](https://commons.wikimedia.org/wiki/File:VOA_A_car_tries_to_drive_through_Jakarta%27s_flooded_streets.jpg) | VOA Indonesian Service | Domain publik |
+| [penerangan-lampu](https://commons.wikimedia.org/wiki/File:Lampu_Penerangan_Jalan_Umum_Atau_LPJU_Dengan_Listrik_Solar_Sel_Dari_Panas_Matahari_Dengan_Lampu_LED.jpg) | SATELIT BM9 | CC BY-SA 4.0 |
+| [sampah-liar](https://commons.wikimedia.org/wiki/File:Tempat_Pembuangan_Sampah_-_panoramio.jpg) | Muhammad Cordiaz | CC BY-SA 3.0 |
+| [sampah-bak-penuh](https://commons.wikimedia.org/wiki/File:Tempat_Sampah_UPTD_PALS_Wil_Timur_DLHKP_Kab.Kebumen_Jateng_Indonesia.jpg) | DARMAS SB 9 | CC BY-SA 4.0 |
+| [fasum-halte](https://commons.wikimedia.org/wiki/File:Damaged_Bus_Stop_Shelter_-_Montreal_(26358725406).jpg) | Coastal Elite from Halifax, Canada | CC BY-SA 2.0 |
+| [fasum-rambu](https://commons.wikimedia.org/wiki/File:Road_sign_in_tree,_France.jpg) | Cjp24 | CC BY-SA 4.0 |
+| [fasum-trotoar](https://commons.wikimedia.org/wiki/File:031_Sidewalk_environmental_damage_-_dangerous_sidewalk_with_concrete_paving_tiles,_Bytom,_Poland.jpg) | Marek Ślusarczyk (Tupungato) | CC BY 3.0 |
+
+Hasil potongan dan kompresi foto berlisensi CC BY-SA dibagikan dengan lisensi yang sama.

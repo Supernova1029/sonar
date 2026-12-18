@@ -18,10 +18,20 @@ declare
     'jalan','jalan','jalan','jalan','kabel','pohon','drainase','drainase','drainase',
     'penerangan','penerangan','penerangan','sampah','sampah','fasum','fasum','fasum'
   ];
-  -- Foto asli untuk data simulasi: berkas public/seed/<nama>.webp (+ public/seed/thumb/).
-  -- Diisi per kategori, mis. {"jalan": ["jalan-1", "jalan-2"]}. Kategori tanpa foto memakai placeholder.
-  photos constant jsonb := '{}';
+  -- Foto asli untuk data simulasi: berkas public/seed/<nama>.webp (+ public/seed/thumb/), dari Wikimedia
+  -- Commons (kredit: src/lib/seed-photos.js dan README). Foto ke-n dipakai untuk keterangan ke-n di bawah;
+  -- kalau fotonya lebih sedikit, urutannya berputar. Kategori tanpa foto memakai placeholder.
+  photos constant jsonb := '{
+    "jalan": ["jalan-lubang", "jalan-kerikil", "jalan-gorong"],
+    "kabel": ["kabel-semrawut", "kabel-tiang-miring"],
+    "pohon": ["pohon-tumbang"],
+    "drainase": ["drainase-sampah", "drainase-genangan"],
+    "penerangan": ["penerangan-lampu"],
+    "sampah": ["sampah-liar", "sampah-bak-penuh"],
+    "fasum": ["fasum-halte", "fasum-rambu", "fasum-trotoar"]
+  }';
   v_photo text;
+  v_d int;
   descs text[];
   v_cat text;
   v_desc text;
@@ -48,12 +58,12 @@ begin
         'Kabel menjuntai rendah melintang jalan, hampir mengenai kepala pejalan kaki.',
         'Tiang miring setelah hujan deras, kabelnya terlihat tegang.']
       when 'pohon' then array[
-        'Dahan besar patah dan menggantung di atas trotoar.',
-        'Pohon miring ke arah jalan, akarnya mulai terangkat.']
+        'Pohon tumbang menutup trotoar, pejalan kaki terpaksa turun ke jalan.',
+        'Batang pohon patah setelah angin kencang, sebagian menghalangi trotoar.']
       when 'drainase' then array[
         'Selokan tersumbat sampah, air meluap ke jalan setiap hujan.',
-        'Penutup saluran hilang, lubangnya terbuka di pinggir jalan.',
-        'Genangan setinggi mata kaki tidak surut berjam-jam setelah hujan.']
+        'Jalan tergenang setiap hujan deras, air baru surut berjam-jam kemudian.',
+        'Saluran dipenuhi sampah plastik, airnya hitam dan berbau.']
       when 'penerangan' then array[
         'Lampu jalan mati lebih dari seminggu, jalan gelap total malam hari.',
         'Dua lampu jalan berkedip lalu mati, warga khawatir rawan kejahatan.',
@@ -62,14 +72,15 @@ begin
         'Tumpukan sampah liar di lahan kosong, mulai berbau.',
         'Bak sampah penuh dan belum diangkut beberapa hari.']
       else array[
-        'Atap halte bocor dan bangkunya patah.',
-        'Rambu penunjuk arah tertutup dahan dan catnya pudar.',
+        'Kaca halte pecah berserakan, bangkunya tidak bisa dipakai.',
+        'Rambu lalu lintas tertelan batang pohon, hampir tidak terlihat pengendara.',
         'Paving trotoar terangkat, membahayakan pejalan kaki dan pengguna kursi roda.']
     end;
-    v_desc := descs[1 + floor(random() * array_length(descs, 1))::int];
-    -- Pilih foto secara deterministik (tanpa random()) agar sebaran data tetap sama.
+    v_d := floor(random() * array_length(descs, 1))::int;
+    v_desc := descs[1 + v_d];
+    -- Foto mengikuti keterangannya. Tidak ada random() tambahan, jadi sebaran data tetap sama.
     v_photo := case when jsonb_array_length(coalesce(photos -> v_cat, '[]')) > 0
-      then photos -> v_cat ->> (i % jsonb_array_length(photos -> v_cat)) end;
+      then photos -> v_cat ->> (v_d % jsonb_array_length(photos -> v_cat)) end;
 
     -- Umur laporan 0,2–60 hari, lebih banyak yang baru.
     v_age := 0.2 + power(random(), 1.6) * 60;

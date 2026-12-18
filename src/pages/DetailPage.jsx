@@ -12,6 +12,7 @@ import { ZONES, depthBreakdown, formatDepth, zoneIndex } from '../lib/depth.js'
 import { errorMessage, formatDate, formatDays, nf, timeAgo } from '../lib/format.js'
 import { Button, EmptyState, ErrorNote, SonarLoader, inputClass, textAction } from '../components/ui.jsx'
 import { setWatched, skipNext, useWatched } from '../lib/kabar.js'
+import { seedCredit } from '../lib/seed-photos.js'
 import { CodeChip, SimTag } from '../components/badges.jsx'
 import DepthMeter from '../components/DepthMeter.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
@@ -105,6 +106,7 @@ export default function DetailPage() {
               />
             )}
           </div>
+          <SeedCredit path={r.photo_path} />
           {r.description && (
             <p data-reveal="up" style={{ '--d': '320ms' }} className="mt-5 max-w-[40rem] text-[18px] leading-relaxed">
               {r.description}
@@ -306,6 +308,29 @@ function Timeline({ events }) {
         )
       })}
     </ol>
+  )
+}
+
+// Foto data simulasi diambil dari Wikimedia Commons: cantumkan pembuat dan lisensinya.
+function SeedCredit({ path }) {
+  const c = seedCredit(path)
+  if (!c) return null
+  const link = 'underline decoration-ink-2/40 underline-offset-2 hover:text-ink hover:decoration-ink'
+  return (
+    <p data-reveal="up" style={{ '--d': '300ms' }} className="mt-2 text-[13px] text-ink-2">
+      Foto ilustrasi data simulasi: {c.author},{' '}
+      {c.licenseUrl ? (
+        <a href={c.licenseUrl} target="_blank" rel="noreferrer" className={link}>
+          {c.license}
+        </a>
+      ) : (
+        c.license
+      )}
+      , via{' '}
+      <a href={c.page} target="_blank" rel="noreferrer" className={link}>
+        Wikimedia Commons
+      </a>
+    </p>
   )
 }
 
