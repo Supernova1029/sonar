@@ -6,7 +6,7 @@ import { StatusWatcher, Toasts } from './components/Kabar.jsx'
 import { ConfigBanner, SonarLoader } from './components/ui.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Home from './pages/Home.jsx'
-import { useScrollReveal } from './lib/motion.js'
+import { useCalm, useScrollReveal } from './lib/motion.js'
 
 // Halaman dimuat terpisah (code splitting) supaya beranda ringan dibuka.
 const MapPage = lazy(() => import('./pages/MapPage.jsx'))
@@ -48,6 +48,7 @@ function ScrollToTop() {
 export default function App() {
   const location = useLocation()
   useScrollReveal()
+  const calm = useCalm()
   return (
     <div className="relative isolate flex min-h-dvh flex-col">
       <a
@@ -56,7 +57,8 @@ export default function App() {
       >
         Lewati ke konten utama
       </a>
-      <Ocean />
+      {/* Mode tenang diganti: laut digambar ulang, diam atau bergerak. */}
+      <Ocean key={calm ? 'tenang' : 'gerak'} />
       <DocumentTitle />
       <StatusWatcher />
       <Toasts />

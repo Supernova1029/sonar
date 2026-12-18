@@ -1,7 +1,49 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+
+// Mode tenang: warga bisa mematikan animasi sendiri (tombol di navigasi), sama seperti
+// preferensi "kurangi gerakan" di sistem operasi. Disimpan di perangkat ini.
+const CALM_KEY = 'sonar-gerak'
+const calmListeners = new Set()
+
+export function isCalm() {
+  return typeof document !== 'undefined' && document.documentElement.dataset.gerak === 'tenang'
+}
+
+// Dipanggil sekali sebelum aplikasi digambar, supaya animasi pembuka pun ikut mati.
+export function initCalm() {
+  try {
+    if (localStorage.getItem(CALM_KEY) === 'tenang') document.documentElement.dataset.gerak = 'tenang'
+  } catch {
+    /* penyimpanan diblokir: abaikan */
+  }
+}
+
+export function setCalm(on) {
+  if (on) document.documentElement.dataset.gerak = 'tenang'
+  else delete document.documentElement.dataset.gerak
+  try {
+    if (on) localStorage.setItem(CALM_KEY, 'tenang')
+    else localStorage.removeItem(CALM_KEY)
+  } catch {
+    /* penyimpanan diblokir: tetap berlaku sampai halaman ditutup */
+  }
+  calmListeners.forEach((l) => l())
+  window.dispatchEvent(new Event('sonar:gerak'))
+}
+
+export function useCalm() {
+  return useSyncExternalStore(
+    (l) => {
+      calmListeners.add(l)
+      return () => calmListeners.delete(l)
+    },
+    isCalm,
+    () => false,
+  )
+}
 
 export function prefersReducedMotion() {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  return typeof window !== 'undefined' && (isCalm() || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 }
 
 // true setelah elemen pertama kali terlihat di layar (sekali saja).
@@ -49,10 +91,14 @@ export function useScrollReveal() {
       },
       { rootMargin: '0px 0px -8% 0px' },
     )
+    // Tanpa gerak (mode tenang atau preferensi sistem), semua langsung tampil.
     const watch = (root) => {
-      if (root.matches?.('[data-reveal]:not([data-in])')) io.observe(root)
-      root.querySelectorAll?.('[data-reveal]:not([data-in])').forEach((el) => io.observe(el))
+      const show = prefersReducedMotion() ? reveal : (el) => io.observe(el)
+      if (root.matches?.('[data-reveal]:not([data-in])')) show(root)
+      root.querySelectorAll?.('[data-reveal]:not([data-in])').forEach(show)
     }
+    const onCalm = () => watch(document.body)
+    window.addEventListener('sonar:gerak', onCalm)
     watch(document.body)
     const mo = new MutationObserver((records) => {
       for (const r of records) for (const n of r.addedNodes) if (n.nodeType === 1) watch(n)
@@ -61,6 +107,7 @@ export function useScrollReveal() {
     return () => {
       io.disconnect()
       mo.disconnect()
+      window.removeEventListener('sonar:gerak', onCalm)
     }
   }, [])
 }

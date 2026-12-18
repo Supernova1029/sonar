@@ -1,7 +1,8 @@
 import { Link, NavLink } from 'react-router'
-import { Activity, FileText, House, Map as MapIcon, Plus } from 'lucide-react'
+import { Activity, FileText, House, Map as MapIcon, Plus, Waves } from 'lucide-react'
 import Logo from './Logo.jsx'
 import { useUnread } from '../lib/kabar.js'
+import { setCalm, useCalm } from '../lib/motion.js'
 
 const LINKS = [
   { to: '/peta', label: 'Peta laporan' },
@@ -35,6 +36,7 @@ export default function Navbar() {
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-5">
+            <CalmToggle />
             <NavLink
               to="/petugas"
               className={({ isActive }) => `hidden text-[15px] sm:inline ${isActive ? 'font-semibold text-ink' : 'text-ink-2 hover:text-ink'}`}
@@ -71,6 +73,26 @@ export default function Navbar() {
         <BottomLink to="/laporanku" icon={FileText} label="Laporanku" badge />
       </nav>
     </>
+  )
+}
+
+// Mode tenang: matikan animasi laut, ikan, dan efek muncul (aksesibilitas, juga hemat baterai).
+function CalmToggle() {
+  const calm = useCalm()
+  return (
+    <button
+      type="button"
+      onClick={() => setCalm(!calm)}
+      aria-pressed={calm}
+      title={calm ? 'Nyalakan lagi animasi laut' : 'Matikan animasi laut dan ikan'}
+      className={`inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-[14px] font-semibold transition-colors ${
+        calm ? 'border-ink bg-ink text-deep-900' : 'border-ink/25 text-ink-2 hover:border-ink/60 hover:text-ink'
+      }`}
+    >
+      <Waves className="size-4" aria-hidden="true" />
+      <span className="hidden lg:inline">Mode tenang</span>
+      <span className="sr-only lg:hidden">Mode tenang</span>
+    </button>
   )
 }
 

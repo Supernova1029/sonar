@@ -294,3 +294,12 @@
     transition-duration: 0.001ms !important;
   }
 }
+/* Mode tenang (tombol di navigasi): sama dengan preferensi sistem di atas, tanpa jeda muncul. */
+html[data-gerak="tenang"] *, html[data-gerak="tenang"] *::before, html[data-gerak="tenang"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}

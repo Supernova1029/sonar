@@ -10,7 +10,7 @@ import { ensureSession } from '../lib/supabase.js'
 import { compressPhoto } from '../lib/image.js'
 import { formatDistance, nf, timeAgo } from '../lib/format.js'
 import { wait } from '../lib/hooks.js'
-import { useTween } from '../lib/motion.js'
+import { prefersReducedMotion, useTween } from '../lib/motion.js'
 import { SUPPORT_METERS, formatDepth } from '../lib/depth.js'
 import { StatusBadge } from '../lib/status.jsx'
 import { Button, ErrorNote, inputClass } from '../components/ui.jsx'
@@ -42,7 +42,7 @@ export default function ReportPage() {
   useEffect(() => {
     if (phase !== 'decide' && phase !== 'form') return
     if (!window.matchMedia('(max-width: 1023px)').matches) return
-    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const smooth = !prefersReducedMotion()
     panelRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' })
   }, [phase])
 
@@ -352,7 +352,7 @@ function SonarPulse({ center, active }) {
   const map = useMap()
   useEffect(() => {
     if (!active) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (prefersReducedMotion()) return
     const rings = [0, 1, 2].map(() =>
       L.circle([center.lat, center.lng], { radius: 1, color: '#ff5a1f', weight: 2.5, fill: false, interactive: false }).addTo(map),
     )
