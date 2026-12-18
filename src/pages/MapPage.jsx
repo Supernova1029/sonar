@@ -14,6 +14,7 @@ import { EmptyState, ErrorNote, SonarLoader, inputClass } from '../components/ui
 import { SimTag, ZoneBadge } from '../components/badges.jsx'
 import ReportListItem from '../components/ReportListItem.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
+import HeatLayer, { HeatLegend } from '../components/HeatLayer.jsx'
 
 const FILTERS = [
   { id: 'aktif', label: 'Belum selesai' },
@@ -103,6 +104,7 @@ export default function MapPage() {
   const [near, setNear] = useState(false)
   const [locating, setLocating] = useState(false)
   const [geoError, setGeoError] = useState(null)
+  const [layer, setLayer] = useState('pin') // pin | rawan
 
   const reports = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)
@@ -157,26 +159,51 @@ export default function MapPage() {
         <MapContainer center={DEFAULT_CENTER} zoom={15} zoomControl={false} className="h-full w-full">
           <BaseTiles />
           <ZoomControl position="topright" />
-          {reports.map((r) => (
-            <Marker
-              key={r.id}
-              position={[r.lat, r.lng]}
-              icon={pinIcon(r.depth_m, r.status, r.id === selectedId)}
-              eventHandlers={{ click: () => setSelectedId(r.id) }}
-            >
-              <Popup>
-                <PopupCard report={r} />
-              </Popup>
-            </Marker>
-          ))}
+          {layer === 'rawan' && <HeatLayer rows={reports} />}
+          {layer === 'pin' &&
+            reports.map((r) => (
+              <Marker
+                key={r.id}
+                position={[r.lat, r.lng]}
+                icon={pinIcon(r.depth_m, r.status, r.id === selectedId)}
+                eventHandlers={{ click: () => setSelectedId(r.id) }}
+              >
+                <Popup>
+                  <PopupCard report={r} />
+                </Popup>
+              </Marker>
+            ))}
           {me && <Marker position={[me.lat, me.lng]} icon={meIcon} title="Lokasimu" zIndexOffset={2000} />}
           <FlyTo report={selected} />
           <FlyToMe me={me} />
           {/* Sesudah pin: efek ini berjalan setelah semua pin pertama sudah ada di peta */}
           {!loading && !error && <SonarSweep />}
         </MapContainer>
+        <div
+          className="rise-in absolute top-3 left-3 z-[1000] inline-flex rounded-md border border-line bg-deep-850/95 p-0.5"
+          style={{ '--d': '600ms' }}
+          role="group"
+          aria-label="Tampilan peta"
+        >
+          {[
+            ['pin', 'Pin laporan'],
+            ['rawan', 'Zona rawan'],
+          ].map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={layer === id}
+              onClick={() => setLayer(id)}
+              className={`h-8 rounded-[4px] px-3 text-[14px] font-semibold transition-colors ${
+                layer === id ? 'bg-ink text-deep-900' : 'text-ink-2 hover:text-ink'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="rise-in absolute bottom-6 left-3 z-[1000]" style={{ '--d': '700ms' }}>
-          <ZoneLegend />
+          {layer === 'rawan' ? <HeatLegend rows={reports} /> : <ZoneLegend />}
         </div>
       </section>
 
@@ -278,7 +305,11 @@ export default function MapPage() {
                   <ReportListItem
                     report={r}
                     active={r.id === selectedId}
-                    onSelect={() => setSelectedId(r.id)}
+                    onSelect={() => {
+                      // Memilih laporan dari daftar selalu menampilkan pinnya, juga saat peta sedang di Zona rawan.
+                      setSelectedId(r.id)
+                      setLayer('pin')
+                    }}
                     distance={me ? distanceMeters(me, r) : null}
                   />
                 </li>
