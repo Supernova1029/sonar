@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { ChevronsDown, Pause, Play } from 'lucide-react'
+import { Pause, Play } from 'lucide-react'
 import { ZONES, depthAfter, depthAt, depthPosition, formatDepth, zoneIndex } from '../lib/depth.js'
 import { formatDays, nf } from '../lib/format.js'
 import { useMediaQuery } from '../lib/hooks.js'
@@ -10,12 +10,6 @@ const AHEAD_MAX = 30 // hari ke depan pada penggeser "kalau dibiarkan"
 const DAYS_PER_SECOND = 7.5 // kecepatan tombol putar (30 hari dalam 4 detik)
 const BOB = [3, 2.2, 1.4, 0.8] // makin dalam, makin tenang ayunannya
 const SINK_DONE_MS = 2900
-// Gulir = waktu berjalan. Selama air tertahan di layar, gulir sejauh TRAVEL × tinggi layar
-// memajukan hari dari 0 sampai AHEAD_MAX (di antara titik SCRUB, supaya awal & akhirnya sempat terlihat).
-const NAV_H = 57 // navbar atas: h-14 + garis 1 px
-const TAB_H = 64 // bilah navigasi bawah di HP
-const TRAVEL = 1.1
-const SCRUB = [0.05, 0.88]
 
 // Sumbu datar = umur laporan: kiri = paling lama dibiarkan, kanan = hari ini. Hasil dalam %.
 function positionOf(r, gutter, maxDays, ahead = 0) {
@@ -56,16 +50,7 @@ export default function SeaColumn({ reports, loading }) {
   // surface → sinking → live: pelampung muncul di permukaan lalu tenggelam ke kedalamannya.
   const [phase, setPhase] = useState('surface')
   const [rootRef, inView] = useInView({ threshold: 0.15 })
-  const trackRef = useRef(null)
-  const pinRef = useRef(null)
-  const setPinNode = useCallback(
-    (el) => {
-      pinRef.current = el
-      rootRef(el)
-    },
-    [rootRef],
-  )
-  const [pin, setPin] = useState(null) // { top, travel, h } saat air ditahan di layar
+  const [touched, setTouched] = useState(false) // sudah pernah menekan ▶ atau menggeser waktu
   const days = Math.round(ahead)
 
   const { active, doneCount, maxDays, notes } = useMemo(() => {
@@ -144,6 +129,7 @@ export default function SeaColumn({ reports, loading }) {
   }, [playing])
 
   function togglePlay() {
+    setTouched(true)
     if (playing) {
       setPlaying(false)
       return
@@ -151,59 +137,6 @@ export default function SeaColumn({ reports, loading }) {
     playFrom.current = ahead >= AHEAD_MAX ? 0 : ahead
     setPlaying(true)
   }
-
-  // Air hanya ditahan di layar kalau muat seluruhnya, dan tidak untuk pengguna yang memilih "kurangi gerakan".
-  useLayoutEffect(() => {
-    const el = pinRef.current
-    if (!el || prefersReducedMotion()) return
-    let last = null
-    const touch = window.matchMedia('(pointer: coarse)').matches
-    const fit = () => {
-      const w = window.innerWidth
-      const vh = window.innerHeight
-      const h = el.offsetHeight
-      // Di HP, bilah alamat yang muncul/hilang saat menggulir mengubah tinggi layar sedikit: abaikan.
-      if (last && last.w === w && last.h === h && (last.vh === vh || (touch && Math.abs(last.vh - vh) < 150))) return
-      last = { w, vh, h }
-      const room = vh - NAV_H - (w < 768 ? TAB_H : 0)
-      if (h > room) {
-        setPin(null)
-        return
-      }
-      setPin({ top: NAV_H + Math.round((room - h) / 2), travel: Math.round(vh * TRAVEL), h })
-    }
-    fit()
-    const ro = new ResizeObserver(fit)
-    ro.observe(el)
-    window.addEventListener('resize', fit)
-    return () => {
-      ro.disconnect()
-      window.removeEventListener('resize', fit)
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!pin) return
-    let raf = 0
-    const update = () => {
-      raf = 0
-      const el = trackRef.current
-      if (!el) return
-      const p = Math.min(1, Math.max(0, (pin.top - el.getBoundingClientRect().top) / pin.travel))
-      const t = Math.min(1, Math.max(0, (p - SCRUB[0]) / (SCRUB[1] - SCRUB[0])))
-      setAhead(Math.round(t * AHEAD_MAX * 10) / 10)
-    }
-    const onScroll = () => {
-      setPlaying(false)
-      if (!raf) raf = requestAnimationFrame(update)
-    }
-    update()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      cancelAnimationFrame(raf)
-    }
-  }, [pin])
 
   // Ukuran area air (px), untuk menaruh keterangan di tempat yang tidak menutupi pelampung lain.
   useLayoutEffect(() => {
@@ -301,170 +234,170 @@ export default function SeaColumn({ reports, loading }) {
   const probeZone = probe ? ZONES[zoneIndex(probe.depth)] : null
 
   return (
-    <section aria-label="Penampang kedalaman laporan">
-      <div ref={trackRef} style={pin ? { height: pin.h + pin.travel } : undefined}>
-        <div ref={setPinNode} className={pin ? 'sticky' : undefined} style={pin ? { top: pin.top } : undefined}>
-          {/* Permukaan air */}
-          <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 pb-4 text-[14px] md:px-6">
-            <p>
-              <span className="font-semibold">Permukaan.</span>{' '}
-              <span className="text-ink-2">
-                {loading ? 'Memuat laporan…' : `${nf.format(doneCount)} laporan sudah ditangani dan diangkat ke permukaan.`}
-              </span>
-            </p>
-            <TimeControl
-              ahead={days}
-              playing={playing}
-              onPlay={togglePlay}
-              onChange={(v) => {
-                setPlaying(false)
-                setAhead(v)
-              }}
-            />
-          </div>
+    <section ref={rootRef} aria-label="Penampang kedalaman laporan">
+      {/* Permukaan air */}
+      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 pb-4 text-[14px] md:px-6">
+        <p>
+          <span className="font-semibold">Permukaan.</span>{' '}
+          <span className="text-ink-2">
+            {loading ? 'Memuat laporan…' : `${nf.format(doneCount)} laporan sudah ditangani dan diangkat ke permukaan.`}
+          </span>
+        </p>
+        <TimeControl
+          ahead={days}
+          playing={playing}
+          onPlay={togglePlay}
+          onChange={(v) => {
+            setTouched(true)
+            setPlaying(false)
+            setAhead(v)
+          }}
+        />
+      </div>
 
-          <div
-            ref={waterRef}
-            className="relative h-[clamp(340px,calc(100svh-330px),480px)] md:h-[clamp(480px,calc(100svh-230px),640px)]"
-            onPointerMove={onPointerMove}
-            onPointerLeave={() => setProbe(null)}
-          >
-            <SurfaceWaves />
-            {/* Lapisan zona: bidang warna rata dari tepi ke tepi */}
-            <div className="absolute inset-0 flex flex-col" aria-hidden="true">
-              {ZONES.map((z) => (
-                <div key={z.id} className="relative flex-1" style={{ background: z.color, color: z.ink }}>
-                  <div className="absolute top-2 left-0 pl-[max(16px,calc((100vw-1240px)/2+24px))] md:top-3">
-                    <p className="font-display text-[19px] leading-none font-semibold md:text-[24px]">{z.short}</p>
-                    <p className="mt-1 text-[12px] md:text-[13px]">{zoneRange(z)}</p>
-                  </div>
-                </div>
-              ))}
+      <div
+        ref={waterRef}
+        className="relative h-[380px] md:h-[500px]"
+        onPointerMove={onPointerMove}
+        onPointerLeave={() => setProbe(null)}
+      >
+        <SurfaceWaves />
+        {/* Lapisan zona: bidang warna rata dari tepi ke tepi */}
+        <div className="absolute inset-0 flex flex-col" aria-hidden="true">
+          {ZONES.map((z) => (
+            <div key={z.id} className="relative flex-1" style={{ background: z.color, color: z.ink }}>
+              <div className="absolute top-2 left-0 pl-[max(16px,calc((100vw-1240px)/2+24px))] md:top-3">
+                <p className="font-display text-[19px] leading-none font-semibold md:text-[24px]">{z.short}</p>
+                <p className="mt-1 text-[12px] md:text-[13px]">{zoneRange(z)}</p>
+              </div>
             </div>
-
-            {probe && hover == null && (
-              <div className="pointer-events-none absolute inset-x-0 z-[5]" style={{ top: probe.y }} aria-hidden="true">
-                <div className="border-t border-dashed opacity-60" style={{ borderColor: probeZone.ink }} />
-                <span
-                  className="absolute -translate-y-[calc(100%+5px)] rounded-[3px] bg-deep-900 px-1.5 py-0.5 font-display text-[15px] leading-tight font-semibold whitespace-nowrap text-ink tabular-nums shadow-sm"
-                  style={{ left: Math.min(probe.x + 12, probe.w - 96) }}
-                >
-                  {formatDepth(Math.round(probe.depth / 10) * 10)}
-                </span>
-              </div>
-            )}
-
-            {/* Pelampung laporan */}
-            <div ref={areaRef} className="absolute inset-0 mx-auto max-w-[1240px]">
-              {active.map((r) => {
-                const depth = depthAfter(r, ahead)
-                const { x, y } = positionOf(r, gutter, maxDays, ahead)
-                const size = dotSize(r, narrow)
-                const isHover = hover === r.id
-                const noted = noteIds.has(r.id)
-                const zi = zoneIndex(depth)
-                const zone = ZONES[zi]
-                const h = hashOf(r.id)
-                const delay = h % 450
-                const sunk = phase !== 'surface'
-                const transition =
-                  phase === 'sinking'
-                    ? `top ${Math.round(900 + y * 14)}ms cubic-bezier(.3,.7,.25,1) ${delay}ms, opacity 250ms ease ${delay}ms`
-                    : 'top 450ms cubic-bezier(.3,.7,.25,1), opacity 250ms ease'
-                return (
-                  <Link
-                    key={r.id}
-                    to={`/laporan/${r.code}`}
-                    className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full focus-visible:outline-white"
-                    style={{ left: `${x}%`, top: sunk ? `${y}%` : '0%', opacity: sunk ? 1 : 0, transition, zIndex: isHover ? 30 : 10 }}
-                    onMouseEnter={() => setHover(r.id)}
-                    onMouseLeave={() => setHover(null)}
-                    onFocus={() => setHover(r.id)}
-                    onBlur={() => setHover(null)}
-                    aria-label={`${r.category_label}, kedalaman ${formatDepth(r.depth_m)}, dibiarkan ${formatDays(r.days_open)}, ${1 + r.support_count} warga`}
-                  >
-                    <span
-                      className="bob block"
-                      style={{ '--bob': `${BOB[zi]}px`, '--bob-dur': `${3 + (h % 17) / 10}s`, '--bob-delay': `-${(h % 29) / 10}s` }}
-                    >
-                      <span
-                        className="block rounded-full border-2 border-white bg-sonar-400 transition-transform duration-150"
-                        style={{
-                          width: size,
-                          height: size,
-                          transform: isHover ? 'scale(1.3)' : undefined,
-                          boxShadow: noted ? `0 0 0 3px ${zone.color}, 0 0 0 5px ${zone.ink}` : undefined,
-                        }}
-                      />
-                    </span>
-                    {isHover && <Tip report={r} depth={depth} ahead={days} x={x} />}
-                  </Link>
-                )
-              })}
-
-              {/* Keterangan tetap untuk dua laporan yang menjelaskan cara kerja kedalaman */}
-              {!loading &&
-                notes.map((n) => {
-                  const p = placements[n.key]
-                  const shown = p && hover !== n.report.id && days === 0 && phase === 'live'
-                  return (
-                    <div
-                      key={n.key}
-                      ref={(el) => {
-                        noteRefs.current[n.key] = el
-                      }}
-                      aria-hidden="true"
-                      className={`pointer-events-none absolute z-20 w-max max-w-[200px] text-[13px] leading-snug transition-opacity duration-300 sm:max-w-[250px] md:text-[14px] ${
-                        p?.side.includes('w') ? 'text-right' : ''
-                      }`}
-                      style={{
-                        left: p ? p.x : 0,
-                        top: p ? p.y : 0,
-                        color: p?.ink,
-                        opacity: shown ? 1 : 0,
-                        visibility: shown ? 'visible' : 'hidden',
-                      }}
-                    >
-                      <p className="font-display text-[16px] leading-tight font-semibold md:text-[18px]">{n.title}</p>
-                      <p>{n.body}</p>
-                    </div>
-                  )
-                })}
-            </div>
-
-            {/* Saat waktu diputar maju, air dangkal kosong: angkanya ditaruh di sana agar tidak menutupi pelampung */}
-            {days > 0 && (
-              <div
-                className="pointer-events-none absolute inset-x-0 top-3 z-20 text-center text-abyss-950 md:top-6"
-                style={{ paddingLeft: `${gutter / 2}%` }}
-              >
-                <p className="font-display text-[32px] leading-none font-bold tabular-nums md:text-[44px]">+{days} hari</p>
-                <p className="mt-1 text-[13px] md:text-[15px]">
-                  {nf.format(abyssThen)} laporan di Abisal, sekarang {nf.format(abyssNow)}
-                </p>
-                {days >= AHEAD_MAX && (
-                  <p className="rise-in mt-1.5 text-[13px] font-semibold md:text-[15px]">Karena itu, yang paling dalam ditangani lebih dulu.</p>
-                )}
-              </div>
-            )}
-            {pin && days === 0 && phase === 'live' && (
-              <div
-                className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center text-abyss-950 md:top-7"
-                style={{ paddingLeft: `${gutter / 2}%` }}
-              >
-                <p className="rise-in flex items-center gap-1.5 text-[14px] font-semibold md:text-[16px]">
-                  <ChevronsDown className="bob size-4 md:size-5" style={{ '--bob': '2px' }} aria-hidden="true" />
-                  Gulir untuk memajukan waktu
-                </p>
-              </div>
-            )}
-          </div>
-
-          <div className="mx-auto flex max-w-[1240px] justify-between px-4 pt-2 text-[13px] text-ink-2 md:px-6">
-            <span style={{ paddingLeft: `${gutter}%` }}>← dilaporkan {formatDays(maxDays)} lalu</span>
-            <span>hari ini →</span>
-          </div>
+          ))}
         </div>
+
+        {probe && hover == null && (
+          <div className="pointer-events-none absolute inset-x-0 z-[5]" style={{ top: probe.y }} aria-hidden="true">
+            <div className="border-t border-dashed opacity-60" style={{ borderColor: probeZone.ink }} />
+            <span
+              className="absolute -translate-y-[calc(100%+5px)] rounded-[3px] bg-deep-900 px-1.5 py-0.5 font-display text-[15px] leading-tight font-semibold whitespace-nowrap text-ink tabular-nums shadow-sm"
+              style={{ left: Math.min(probe.x + 12, probe.w - 96) }}
+            >
+              {formatDepth(Math.round(probe.depth / 10) * 10)}
+            </span>
+          </div>
+        )}
+
+        {/* Pelampung laporan */}
+        <div ref={areaRef} className="absolute inset-0 mx-auto max-w-[1240px]">
+          {active.map((r) => {
+            const depth = depthAfter(r, ahead)
+            const { x, y } = positionOf(r, gutter, maxDays, ahead)
+            const size = dotSize(r, narrow)
+            const isHover = hover === r.id
+            const noted = noteIds.has(r.id)
+            const zi = zoneIndex(depth)
+            const zone = ZONES[zi]
+            const h = hashOf(r.id)
+            const delay = h % 450
+            const sunk = phase !== 'surface'
+            const transition =
+              phase === 'sinking'
+                ? `top ${Math.round(900 + y * 14)}ms cubic-bezier(.3,.7,.25,1) ${delay}ms, opacity 250ms ease ${delay}ms`
+                : 'top 450ms cubic-bezier(.3,.7,.25,1), opacity 250ms ease'
+            return (
+              <Link
+                key={r.id}
+                to={`/laporan/${r.code}`}
+                className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full focus-visible:outline-white"
+                style={{ left: `${x}%`, top: sunk ? `${y}%` : '0%', opacity: sunk ? 1 : 0, transition, zIndex: isHover ? 30 : 10 }}
+                onMouseEnter={() => setHover(r.id)}
+                onMouseLeave={() => setHover(null)}
+                onFocus={() => setHover(r.id)}
+                onBlur={() => setHover(null)}
+                aria-label={`${r.category_label}, kedalaman ${formatDepth(r.depth_m)}, dibiarkan ${formatDays(r.days_open)}, ${1 + r.support_count} warga`}
+              >
+                <span
+                  className="bob block"
+                  style={{ '--bob': `${BOB[zi]}px`, '--bob-dur': `${3 + (h % 17) / 10}s`, '--bob-delay': `-${(h % 29) / 10}s` }}
+                >
+                  <span
+                    className="block rounded-full border-2 border-white bg-sonar-400 transition-transform duration-150"
+                    style={{
+                      width: size,
+                      height: size,
+                      transform: isHover ? 'scale(1.3)' : undefined,
+                      boxShadow: noted ? `0 0 0 3px ${zone.color}, 0 0 0 5px ${zone.ink}` : undefined,
+                    }}
+                  />
+                </span>
+                {isHover && <Tip report={r} depth={depth} ahead={days} x={x} />}
+              </Link>
+            )
+          })}
+
+          {/* Keterangan tetap untuk dua laporan yang menjelaskan cara kerja kedalaman */}
+          {!loading &&
+            notes.map((n) => {
+              const p = placements[n.key]
+              const shown = p && hover !== n.report.id && days === 0 && phase === 'live'
+              return (
+                <div
+                  key={n.key}
+                  ref={(el) => {
+                    noteRefs.current[n.key] = el
+                  }}
+                  aria-hidden="true"
+                  className={`pointer-events-none absolute z-20 w-max max-w-[200px] text-[13px] leading-snug transition-opacity duration-300 sm:max-w-[250px] md:text-[14px] ${
+                    p?.side.includes('w') ? 'text-right' : ''
+                  }`}
+                  style={{
+                    left: p ? p.x : 0,
+                    top: p ? p.y : 0,
+                    color: p?.ink,
+                    opacity: shown ? 1 : 0,
+                    visibility: shown ? 'visible' : 'hidden',
+                  }}
+                >
+                  <p className="font-display text-[16px] leading-tight font-semibold md:text-[18px]">{n.title}</p>
+                  <p>{n.body}</p>
+                </div>
+              )
+            })}
+        </div>
+
+        {/* Saat waktu diputar maju, air dangkal kosong: angkanya ditaruh di sana agar tidak menutupi pelampung */}
+        {days > 0 && (
+          <div
+            className="pointer-events-none absolute inset-x-0 top-3 z-20 text-center text-abyss-950 md:top-6"
+            style={{ paddingLeft: `${gutter / 2}%` }}
+          >
+            <p className="font-display text-[32px] leading-none font-bold tabular-nums md:text-[44px]">+{days} hari</p>
+            <p className="mt-1 text-[13px] md:text-[15px]">
+              {nf.format(abyssThen)} laporan di Abisal, sekarang {nf.format(abyssNow)}
+            </p>
+            {days >= AHEAD_MAX && (
+              <p className="rise-in mt-1.5 text-[13px] font-semibold md:text-[15px]">Karena itu, yang paling dalam ditangani lebih dulu.</p>
+            )}
+          </div>
+        )}
+        {!touched && days === 0 && phase === 'live' && (
+          <div
+            className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center text-abyss-950 md:top-7"
+            style={{ paddingLeft: `${gutter / 2}%` }}
+          >
+            <p className="rise-in flex items-center gap-1.5 text-[14px] font-semibold md:text-[16px]">
+              Tekan
+              <span className="inline-flex size-6 items-center justify-center rounded bg-abyss-950 text-white" aria-hidden="true">
+                <Play className="size-3.5 translate-x-px" />
+              </span>
+              untuk melihat 30 hari ke depan
+            </p>
+          </div>
+        )}
+      </div>
+
+      <div className="mx-auto flex max-w-[1240px] justify-between px-4 pt-2 text-[13px] text-ink-2 md:px-6">
+        <span style={{ paddingLeft: `${gutter}%` }}>← dilaporkan {formatDays(maxDays)} lalu</span>
+        <span>hari ini →</span>
       </div>
 
       <div className="mx-auto mt-4 max-w-[1240px] px-4 md:px-6">

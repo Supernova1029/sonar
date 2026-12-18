@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Radar } from 'lucide-react'
 import { Button, CountUp } from '../components/ui.jsx'
 import SeaColumn from '../components/SeaColumn.jsx'
 import ScanDemo from '../components/ScanDemo.jsx'
@@ -8,6 +8,7 @@ import Logo from '../components/Logo.jsx'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { fetchFeed } from '../lib/api.js'
 import { countDays, formatDays } from '../lib/format.js'
+import { sendPing } from '../lib/sealife.js'
 
 function summarize(rows) {
   const open = rows.filter((r) => r.status !== 'selesai')
@@ -60,6 +61,25 @@ export default function Home() {
               Lihat peta laporan
             </Button>
           </div>
+          <p
+            data-reveal="up"
+            style={{ '--d': '420ms' }}
+            className="mt-5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[14px] text-ink-2 motion-reduce:hidden"
+          >
+            <button
+              type="button"
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect()
+                sendPing(r.left + 8, r.top + r.height / 2)
+              }}
+              className="inline-flex items-center gap-1.5 font-semibold text-ink underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink"
+            >
+              <Radar className="size-4 text-sonar-300" aria-hidden="true" />
+              Kirim ping sonar
+            </button>
+            <span className="pointer-coarse:hidden">atau klik air di mana saja.</span>
+            <span className="hidden pointer-coarse:inline">atau ketuk air di mana saja.</span>
+          </p>
         </div>
       </section>
 
