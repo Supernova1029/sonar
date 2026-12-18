@@ -1,6 +1,8 @@
 // Poster untuk ditempel di lokasi kerusakan. Warga yang lewat memindai QR lalu menekan Dukung
 // pada laporan yang sudah ada, jadi tidak muncul laporan dobel. Digambar di kanvas: A4, 150 dpi.
 // File ini (dan pustaka QR) baru dimuat saat warga menekan tombol poster.
+export { saveBlob } from './download.js'
+
 const W = 1240
 const H = 1754
 const M = 104
@@ -154,17 +156,6 @@ export async function makePoster({ code, label, url }) {
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Poster gagal dibuat.'))), 'image/png'),
   )
-}
-
-/** Unduh Blob sebagai berkas. */
-export function saveBlob(blob, filename) {
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(blob)
-  a.download = filename
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000)
 }
 
 /**

@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { FileSpreadsheet, MapPinned } from 'lucide-react'
 import { fetchFeed } from '../lib/api.js'
+import { datedName, toCsv, toGeoJson } from '../lib/opendata.js'
+import { saveBlob } from '../lib/download.js'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { useInView } from '../lib/motion.js'
 import { CATEGORIES } from '../lib/categories.jsx'
 import { ZONES, formatDepth, zoneOf } from '../lib/depth.js'
 import { countDays, formatDays, nf, timeAgo } from '../lib/format.js'
-import { CountUp, ErrorNote, SonarLoader } from '../components/ui.jsx'
+import { Button, CountUp, ErrorNote, SonarLoader } from '../components/ui.jsx'
 import { SimTag } from '../components/badges.jsx'
 
 // Satu seri → satu warna netral. Biru laut dipakai khusus untuk kedalaman.
@@ -166,9 +169,40 @@ export default function StatsPage() {
               </ol>
             </section>
           </div>
+
+          <OpenData rows={data ?? []} />
         </>
       )}
     </div>
+  )
+}
+
+// Keterbukaan informasi publik (SDG 16.10): data mentah di balik halaman ini bisa diunduh siapa pun.
+function OpenData({ rows }) {
+  const sorted = useMemo(() => [...rows].sort((a, b) => new Date(a.created_at) - new Date(b.created_at)), [rows])
+  return (
+    <section className="mt-16 border-t-2 border-ink pt-6">
+      <h2 data-reveal="title" className="text-[28px] leading-[1.1] font-bold md:text-[32px]">
+        Data terbuka
+      </h2>
+      <p data-reveal="up" style={{ '--d': '120ms' }} className="mt-2 max-w-[44rem] text-[16px] text-ink-2">
+        Semua {nf.format(rows.length)} laporan di balik angka-angka ini bisa diunduh dan diperiksa ulang siapa pun, tanpa login:
+        lokasi, status, kedalaman, lama penanganan, dan tautan fotonya.
+      </p>
+      <div data-reveal="up" style={{ '--d': '200ms' }} className="mt-5 flex flex-wrap gap-3">
+        <Button variant="ghost" onClick={() => saveBlob(toCsv(sorted), datedName('sonar-laporan', 'csv'))}>
+          <FileSpreadsheet className="size-4" aria-hidden="true" />
+          Unduh CSV
+        </Button>
+        <Button variant="ghost" onClick={() => saveBlob(toGeoJson(sorted), datedName('sonar-laporan', 'geojson'))}>
+          <MapPinned className="size-4" aria-hidden="true" />
+          Unduh GeoJSON
+        </Button>
+      </div>
+      <p className="mt-3 max-w-[44rem] text-[14px] text-ink-2">
+        CSV bisa dibuka di Google Sheets atau Excel, GeoJSON di QGIS atau geojson.io. Kolom data_simulasi menandai data demo.
+      </p>
+    </section>
   )
 }
 

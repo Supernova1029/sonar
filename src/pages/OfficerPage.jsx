@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { Camera, CircleCheck, KeyRound, LogOut, Users, Wrench, X } from 'lucide-react'
+import { Camera, CircleCheck, FileSpreadsheet, KeyRound, LogOut, Users, Wrench, X } from 'lucide-react'
 import { getOfficerClient } from '../lib/supabase.js'
 import { checkOfficer, fetchFeed, updateStatus, uploadPhoto } from '../lib/api.js'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { compressPhoto } from '../lib/image.js'
+import { datedName, toCsv } from '../lib/opendata.js'
+import { saveBlob } from '../lib/download.js'
 import { formatDays, nf, timeAgo } from '../lib/format.js'
 import { DEMO_OFFICER } from '../config.js'
 import { Button, EmptyState, ErrorNote, SonarLoader, inputClass } from '../components/ui.jsx'
@@ -176,26 +178,32 @@ function Dashboard({ email }) {
         </div>
       </header>
 
-      <div
-        data-reveal="up"
-        style={{ '--d': '280ms' }}
-        className="mt-8 inline-flex max-w-full overflow-x-auto rounded-md border border-ink/25 p-0.5"
-        role="group"
-        aria-label="Status laporan"
-      >
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-pressed={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className={`h-9 rounded-[4px] px-3.5 text-[15px] font-semibold whitespace-nowrap transition-colors ${
-              tab === t.id ? 'bg-ink text-deep-900' : 'text-ink-2 hover:text-ink'
-            }`}
-          >
-            {t.label} <span className="ml-1 tabular-nums opacity-70">{nf.format(counts[t.id] ?? 0)}</span>
-          </button>
-        ))}
+      <div data-reveal="up" style={{ '--d': '280ms' }} className="mt-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex max-w-full overflow-x-auto rounded-md border border-ink/25 p-0.5" role="group" aria-label="Status laporan">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              aria-pressed={tab === t.id}
+              onClick={() => setTab(t.id)}
+              className={`h-9 rounded-[4px] px-3.5 text-[15px] font-semibold whitespace-nowrap transition-colors ${
+                tab === t.id ? 'bg-ink text-deep-900' : 'text-ink-2 hover:text-ink'
+              }`}
+            >
+              {t.label} <span className="ml-1 tabular-nums opacity-70">{nf.format(counts[t.id] ?? 0)}</span>
+            </button>
+          ))}
+        </div>
+        {/* Antrean tahap ini sebagai CSV, berurutan seperti di layar (untuk rapat atau rekap mingguan). */}
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={!rows.length}
+          onClick={() => saveBlob(toCsv(rows, { ranked: tab !== 'selesai' }), datedName(`sonar-antrean-${tab}`, 'csv'))}
+        >
+          <FileSpreadsheet className="size-4" aria-hidden="true" />
+          Unduh CSV
+        </Button>
       </div>
 
       <div data-reveal="up" style={{ '--d': '340ms' }} className="mt-5 border-t-2 border-ink">
