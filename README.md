@@ -49,6 +49,13 @@ mendukung, makin dalam tenggelamnya.*
 | **Kabar status** | Saat status laporan yang dikirim, didukung, atau dipantau berubah, muncul pemberitahuan di layar (dan notifikasi perangkat bila diizinkan). Pelapor juga dikabari saat warga lain mendukung laporannya. |
 | **Pantau & pindah perangkat** | Laporan warga lain bisa dipantau tanpa harus mendukung. Laporanku bisa dibuka di HP lain lewat kode QR atau tautan, tetap tanpa akun. |
 | **Bagikan** | Kirim laporan ke WhatsApp atau salin tautannya, lengkap dengan pratinjau tautan (Open Graph), agar tetangga ikut mendukung. |
+| **Posisi di antrean** | Halaman laporan menunjukkan urutannya di antrean petugas (mis. ke-5 dari 36), berapa hari lagi masuk zona berikutnya, dan laporan aktif lain dalam radius 100 m. |
+| **Poster QR di lokasi** | Unduh atau cetak poster A4 berkode QR untuk ditempel di lokasi kerusakan. Warga yang memindainya langsung tiba di laporan itu dan bisa menekan **Dukung**. |
+| **Peta: cari, terdekat, zona rawan** | Cari laporan lewat kode atau kata, urutkan dari yang terdekat dengan lokasimu, dan lihat lapisan **Zona rawan**: petak ±275 m diwarnai menurut total kedalaman laporannya. |
+| **Saran foto & dikte suara** | Sonar memberi tahu jika foto terlalu gelap, terlalu terang, atau buram (dihitung di browser). Keterangan bisa didiktekan dengan suara dalam Bahasa Indonesia. |
+| **Grafik tunggakan** | Halaman Pantau menampilkan jumlah laporan yang belum selesai di akhir tiap minggu, beserta jumlah yang masuk dan selesai. |
+| **Data terbuka** | Semua laporan bisa diunduh sebagai CSV atau GeoJSON (SDG 16.10, akses publik terhadap informasi). Petugas bisa mengunduh antreannya sebagai CSV. |
+| **Mode tenang** | Satu tombol untuk mematikan animasi laut, ikan, dan efek muncul, bagi yang mudah pusing atau memakai HP lambat. Pilihannya tersimpan. |
 
 ### Rumus kedalaman
 
@@ -100,15 +107,19 @@ Uji awal (kecil) pada 8 foto kerusakan dari Wikimedia Commons, satu per kategori
 - Satu perangkat hanya bisa mendukung satu laporan sekali (primary key `report_id + user_id`).
 - Identitas pelapor disimpan terpisah (`report_owners`) dan tidak pernah dibuka ke publik.
 - Foto dikompres di browser lewat canvas, sehingga **metadata EXIF termasuk lokasi GPS** pengirim ikut terhapus.
-- Tebakan AI dihitung di perangkat warga. Tidak ada foto yang dikirim ke server mana pun sebelum laporan dikirim.
+- Tebakan AI dan pemeriksaan kualitas foto dihitung di perangkat warga. Tidak ada foto yang dikirim ke server mana pun sebelum laporan dikirim.
+- Lokasi warga untuk urutan "Terdekat" hanya diminta saat tombolnya ditekan dan tidak pernah dikirim ke server.
+- Data terbuka tidak memuat identitas pelapor. Keterangan yang diawali `= + - @` diberi tanda kutip agar tidak dijalankan sebagai rumus di Excel.
 
 ## Struktur
 
 ```
 src/
   pages/        Beranda, Peta, Lapor (Sonar), Detail, Pantau, Laporanku, Petugas
-  components/   Komponen UI (pengukur kedalaman, badge, foto, radar, tebak dari foto, kabar status)
-  lib/          Klien Supabase, API, rumus kedalaman, peta, kompresi foto, AI (worker + vektor teks)
+  components/   Komponen UI (pengukur kedalaman, badge, foto, radar, tebak dari foto, kabar status,
+                grafik tunggakan, zona rawan, dikte suara)
+  lib/          Klien Supabase, API, rumus kedalaman, peta, kompresi & cek kualitas foto, AI (worker + vektor teks),
+                poster QR, data terbuka (CSV/GeoJSON), mode tenang
 scripts/
   ai-teks.mjs   Menghitung vektor teks kategori untuk AI (sekali saja)
 supabase/
