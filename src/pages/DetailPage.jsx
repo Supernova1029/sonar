@@ -56,30 +56,34 @@ export default function DetailPage() {
 
   return (
     <Page>
-      <Link to="/peta" className="inline-flex items-center gap-1.5 text-[15px] text-ink-2 hover:text-ink">
+      <Link to="/peta" data-reveal="up" className="inline-flex items-center gap-1.5 text-[15px] text-ink-2 hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden="true" />
         Peta laporan
       </Link>
 
       <header className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 border-b-2 border-ink pb-6">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <div data-reveal="up" style={{ '--d': '80ms' }} className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <CodeChip code={r.code} />
             <StatusBadge status={r.status} />
             {r.reopen_count > 0 && <StatusBadge status="dibuka_kembali" />}
             {r.is_demo && <SimTag />}
           </div>
-          <h1 className="mt-3 text-[40px] leading-[1.02] font-bold md:text-[56px]">{r.category_label}</h1>
-          <p className="mt-2 text-[16px] text-ink-2">
+          <h1 data-reveal="title" style={{ '--d': '120ms' }} className="mt-3 text-[40px] leading-[1.02] font-bold md:text-[56px]">
+            {r.category_label}
+          </h1>
+          <p data-reveal="up" style={{ '--d': '220ms' }} className="mt-2 text-[16px] text-ink-2">
             Dilaporkan {timeAgo(r.created_at)} · {formatDate(r.created_at)}
           </p>
         </div>
-        <SupportAction report={r} relation={relation} onDone={refresh} onBoost={setBoostFrom} boosted={boostFrom != null} />
+        <div data-reveal="up" style={{ '--d': '300ms' }}>
+          <SupportAction report={r} relation={relation} onDone={refresh} onBoost={setBoostFrom} boosted={boostFrom != null} />
+        </div>
       </header>
 
       <div className="mt-8 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="min-w-0">
-          <div className="overflow-hidden rounded-lg">
+          <div data-reveal="up" style={{ '--d': '250ms' }} className="overflow-hidden rounded-lg">
             {r.proof_path && done ? (
               <BeforeAfter report={r} />
             ) : (
@@ -92,7 +96,11 @@ export default function DetailPage() {
               />
             )}
           </div>
-          {r.description && <p className="mt-5 max-w-[40rem] text-[18px] leading-relaxed">{r.description}</p>}
+          {r.description && (
+            <p data-reveal="up" style={{ '--d': '320ms' }} className="mt-5 max-w-[40rem] text-[18px] leading-relaxed">
+              {r.description}
+            </p>
+          )}
 
           <section className="mt-12">
             <h2 data-reveal="title" className="text-[30px] leading-tight font-bold">

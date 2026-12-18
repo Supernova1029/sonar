@@ -31,10 +31,19 @@ export default function MinePage() {
 
   return (
     <div className="mx-auto w-full max-w-[880px] px-4 py-8 md:px-6 md:py-12">
-      <h1 className="text-[40px] leading-[1.02] font-bold md:text-[52px]">Laporanku</h1>
-      <p className="mt-2 text-[17px] text-ink-2">Pantau laporan yang kamu kirim atau dukung dari perangkat ini.</p>
+      <h1 data-reveal="title" className="text-[40px] leading-[1.02] font-bold md:text-[52px]">
+        Laporanku
+      </h1>
+      <p data-reveal="up" style={{ '--d': '150ms' }} className="mt-2 text-[17px] text-ink-2">
+        Pantau laporan yang kamu kirim atau dukung dari perangkat ini.
+      </p>
 
-      <form onSubmit={lookup} className="mt-8 flex flex-col gap-3 border-y-2 border-ink py-5 sm:flex-row sm:items-end">
+      <form
+        onSubmit={lookup}
+        data-reveal="up"
+        style={{ '--d': '250ms' }}
+        className="mt-8 flex flex-col gap-3 border-y-2 border-ink py-5 sm:flex-row sm:items-end"
+      >
         <label className="flex-1">
           <span className="text-[15px] font-semibold">Lacak laporan dengan kode</span>
           <input
@@ -76,7 +85,7 @@ function Section({ title, rows }) {
   if (!rows.length) return null
   return (
     <section>
-      <h2 className="text-[26px] leading-tight font-bold">
+      <h2 data-reveal="title" className="text-[26px] leading-tight font-bold">
         {title} <span className="font-medium text-ink-2">{rows.length}</span>
       </h2>
       <ul data-reveal="list" className="mt-3 divide-y divide-line border-y border-line">

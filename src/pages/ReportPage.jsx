@@ -119,14 +119,21 @@ export default function ReportPage() {
   return (
     <div className="mx-auto w-full max-w-[1240px] px-4 py-6 md:px-6 md:py-10">
       <header>
-        <h1 className="text-[40px] leading-[1.02] font-bold md:text-[52px]">Laporkan kerusakan</h1>
-        <p className="mt-2 max-w-[40rem] text-[17px] text-ink-2">
+        <h1 data-reveal="title" className="text-[40px] leading-[1.02] font-bold md:text-[52px]">
+          Laporkan kerusakan
+        </h1>
+        <p data-reveal="up" style={{ '--d': '150ms' }} className="mt-2 max-w-[40rem] text-[17px] text-ink-2">
           Tidak perlu membuat akun. Sebelum laporanmu terkirim, Sonar memeriksa apakah kerusakan yang sama sudah dilaporkan warga lain.
         </p>
-        <ol className="mt-6 grid grid-cols-4 gap-2" aria-label="Langkah melapor">
+        <ol data-reveal="list" style={{ '--d': '250ms' }} className="mt-6 grid grid-cols-4 gap-2" aria-label="Langkah melapor">
           {steps.map((st, i) => (
             <li key={st.label}>
-              <span className={`block h-1.5 ${st.ok ? 'bg-ink' : 'bg-line'}`} aria-hidden="true" />
+              {/* Bilah langkah terisi dari kiri begitu langkahnya selesai */}
+              <span className="block h-1.5 overflow-hidden bg-line" aria-hidden="true">
+                <span
+                  className={`block h-full origin-left bg-ink transition-transform duration-500 ease-out ${st.ok ? 'scale-x-100' : 'scale-x-0'}`}
+                />
+              </span>
               <span className={`mt-2 flex items-center gap-1.5 text-[14px] leading-tight md:text-[15px] ${st.ok ? 'font-semibold text-ink' : 'text-ink-2'}`}>
                 {st.ok ? <Check className="size-4 shrink-0 text-st-good" aria-label="selesai" /> : <span className="tabular-nums">{i + 1}.</span>}
                 {st.label}
@@ -138,7 +145,11 @@ export default function ReportPage() {
 
       <div className="mt-8 grid gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         {/* ---------- Peta & titik ---------- */}
-        <div className="overflow-hidden rounded-lg border border-line lg:sticky lg:top-20 lg:self-start">
+        <div
+          data-reveal="up"
+          style={{ '--d': '200ms' }}
+          className="overflow-hidden rounded-lg border border-line lg:sticky lg:top-20 lg:self-start"
+        >
           <div className="relative h-[46dvh] min-h-72 lg:h-[560px]">
             <MapContainer center={DEFAULT_CENTER} zoom={17} zoomControl={false} className="h-full w-full">
               <BaseTiles />
@@ -188,23 +199,27 @@ export default function ReportPage() {
         {/* ---------- Kategori & langkah berikutnya ---------- */}
         <div className="space-y-5">
           <section>
-            <h2 className="text-[26px] leading-tight font-bold">Apa yang rusak?</h2>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
+            <h2 data-reveal="title" style={{ '--d': '250ms' }} className="text-[26px] leading-tight font-bold">
+              Apa yang rusak?
+            </h2>
+            {/* Tombol dibungkus div: transisi warna tombol tidak boleh menimpa transisi kemunculan */}
+            <div data-reveal="list" style={{ '--d': '350ms' }} className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
               {CATEGORIES.map((c) => {
                 const active = category === c.id
                 return (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setCategory(c.id)}
-                    aria-pressed={active}
-                    className={`flex min-h-12 items-center gap-2.5 rounded-md border px-3 py-2.5 text-left text-[15px] font-medium transition-colors ${
-                      active ? 'border-ink bg-ink text-deep-900' : 'border-line bg-deep-850 hover:border-ink/50'
-                    }`}
-                  >
-                    <CategoryIcon id={c.id} className={`size-5 shrink-0 ${active ? 'text-sonar-400' : 'text-ink'}`} />
-                    <span className="leading-tight">{c.short}</span>
-                  </button>
+                  <div key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => setCategory(c.id)}
+                      aria-pressed={active}
+                      className={`flex size-full min-h-12 items-center gap-2.5 rounded-md border px-3 py-2.5 text-left text-[15px] font-medium transition-colors ${
+                        active ? 'border-ink bg-ink text-deep-900' : 'border-line bg-deep-850 hover:border-ink/50'
+                      }`}
+                    >
+                      <CategoryIcon id={c.id} className={`size-5 shrink-0 ${active ? 'text-sonar-400' : 'text-ink'}`} />
+                      <span className="leading-tight">{c.short}</span>
+                    </button>
+                  </div>
                 )
               })}
             </div>
@@ -239,12 +254,12 @@ export default function ReportPage() {
           </div>
 
           {phase === 'setup' && scan.state !== 'scanning' && (
-            <p className="rounded-md border border-dashed border-ink/25 p-4 text-[15px] text-ink-2">
+            <p className="rise-in rounded-md border border-dashed border-ink/25 p-4 text-[15px] text-ink-2" style={{ '--d': '600ms' }}>
               {!pin ? 'Tandai titik kerusakan di peta' : 'Pilih kategori kerusakan'} untuk memulai deteksi Sonar.
             </p>
           )}
           {scan.state === 'scanning' && (
-            <p className="flex items-center gap-3 rounded-md border border-line bg-deep-800 p-4 text-[15px] text-ink">
+            <p className="rise-in flex items-center gap-3 rounded-md border border-line bg-deep-800 p-4 text-[15px] text-ink">
               <Radar className="size-5 animate-spin text-sonar-400 [animation-duration:2s]" aria-hidden="true" />
               Sonar memindai laporan dalam radius {SCAN_RADIUS} m…
             </p>
@@ -348,7 +363,7 @@ function DecidePanel({ results, category, onSupported, onContinue }) {
   }
 
   return (
-    <section className="rounded-lg border-2 border-ink p-4 md:p-5">
+    <section className="rise-in rounded-lg border-2 border-ink p-4 md:p-5">
       <h2 className="text-[28px] leading-[1.05] font-bold">
         Sonar menemukan {results.length} laporan dalam {SCAN_RADIUS} m
       </h2>
@@ -452,7 +467,7 @@ function ReportForm({ pin, category, firstHere, onDone }) {
   }
 
   return (
-    <section className="rounded-lg border border-line p-4 md:p-5">
+    <section className="rise-in rounded-lg border border-line p-4 md:p-5">
       {firstHere && (
         <p className="mb-5 flex gap-2 rounded-md bg-st-good/15 p-3 text-[15px] text-ink">
           <CircleCheck className="mt-0.5 size-4 shrink-0 text-st-good" aria-hidden="true" />
@@ -543,17 +558,23 @@ function SupportedPanel({ report, onAgain }) {
 
   return (
     <div className="mx-auto w-full max-w-[680px] px-4 py-12 md:py-20">
-      <p className="flex items-center gap-2 text-[16px] font-semibold">
+      <p data-reveal="up" className="flex items-center gap-2 text-[16px] font-semibold">
         <ThumbsUp className="size-5 text-st-good" aria-hidden="true" />
         Satu laporan dobel berhasil dicegah
       </p>
-      <h1 className="mt-3 text-[44px] leading-[1.02] font-bold md:text-[56px]">Dukunganmu tercatat.</h1>
-      <p className="mt-4 text-[17px] leading-relaxed text-ink-2">
+      <h1 data-reveal="title" style={{ '--d': '100ms' }} className="mt-3 text-[44px] leading-[1.02] font-bold md:text-[56px]">
+        Dukunganmu tercatat.
+      </h1>
+      <p data-reveal="up" style={{ '--d': '220ms' }} className="mt-4 text-[17px] leading-relaxed text-ink-2">
         Laporan <strong className="text-ink">{report.category_label}</strong> kini didukung{' '}
         <strong className="text-ink">{nf.format(1 + now)} warga</strong>. Kedalamannya bertambah, jadi posisinya di antrean
         petugas ikut naik.
       </p>
-      <div className="mt-8 grid grid-cols-[minmax(0,1fr)_120px] items-center gap-6 border-y border-line py-6">
+      <div
+        data-reveal="up"
+        style={{ '--d': '300ms' }}
+        className="mt-8 grid grid-cols-[minmax(0,1fr)_120px] items-center gap-6 border-y border-line py-6"
+      >
         <div className="min-w-0">
           <p className="text-[15px] text-ink-2">Kedalaman laporan ini</p>
           <p className="mt-1 font-display text-[52px] leading-none font-bold tabular-nums">{formatDepth(shown)}</p>
@@ -569,8 +590,10 @@ function SupportedPanel({ report, onAgain }) {
         </div>
         <DepthMeter depth={after} from={before} height={210} delay={350} compact />
       </div>
-      <CodeChip code={report.code} size="lg" className="mt-6" />
-      <div className="mt-8 flex flex-wrap gap-3">
+      <div data-reveal="up" style={{ '--d': '380ms' }}>
+        <CodeChip code={report.code} size="lg" className="mt-6" />
+      </div>
+      <div data-reveal="up" style={{ '--d': '450ms' }} className="mt-8 flex flex-wrap gap-3">
         <Button to={`/laporan/${report.code}`} size="lg">
           Pantau laporan ini
         </Button>
@@ -585,16 +608,20 @@ function SupportedPanel({ report, onAgain }) {
 function DonePanel({ result, onAgain }) {
   return (
     <div className="mx-auto w-full max-w-[680px] px-4 py-12 md:py-20">
-      <p className="flex items-center gap-2 text-[16px] font-semibold">
+      <p data-reveal="up" className="flex items-center gap-2 text-[16px] font-semibold">
         <CircleCheck className="size-5 text-st-good" aria-hidden="true" />
         Laporan terkirim, status awal Diterima
       </p>
-      <h1 className="mt-3 text-[44px] leading-[1.02] font-bold md:text-[56px]">Simpan kode lacak ini.</h1>
-      <p className="mt-4 text-[17px] leading-relaxed text-ink-2">
+      <h1 data-reveal="title" style={{ '--d': '100ms' }} className="mt-3 text-[44px] leading-[1.02] font-bold md:text-[56px]">
+        Simpan kode lacak ini.
+      </h1>
+      <p data-reveal="up" style={{ '--d': '220ms' }} className="mt-4 text-[17px] leading-relaxed text-ink-2">
         Dengan kode ini kamu bisa memantau laporanmu dari perangkat mana pun, tanpa akun.
       </p>
-      <CodeChip code={result.code} size="lg" className="mt-6" />
-      <div className="mt-8 flex flex-wrap gap-3">
+      <div data-reveal="up" style={{ '--d': '300ms' }}>
+        <CodeChip code={result.code} size="lg" className="mt-6" />
+      </div>
+      <div data-reveal="up" style={{ '--d': '380ms' }} className="mt-8 flex flex-wrap gap-3">
         <Button to={`/laporan/${result.code}`} size="lg">
           Pantau laporanku
         </Button>
@@ -602,7 +629,7 @@ function DonePanel({ result, onAgain }) {
           Lapor kerusakan lain
         </Button>
       </div>
-      <p className="mt-6 text-[15px] text-ink-2">
+      <p data-reveal="up" style={{ '--d': '450ms' }} className="mt-6 text-[15px] text-ink-2">
         Laporanmu juga tersimpan di{' '}
         <Link to="/laporanku" className="font-semibold text-ink underline underline-offset-4">
           Laporanku

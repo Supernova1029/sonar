@@ -78,11 +78,20 @@ function BottomLink({ to, icon: Icon, label, end }) {
       to={to}
       end={end}
       className={({ isActive }) =>
-        `flex h-16 flex-col items-center justify-center gap-1 text-[12px] ${isActive ? 'font-semibold text-ink' : 'font-medium text-ink-2'}`
+        `relative flex h-16 flex-col items-center justify-center gap-1 text-[12px] before:absolute before:inset-x-4 before:top-0 before:h-[3px] before:rounded-b-sm before:bg-sonar-400 before:transition-transform before:duration-300 before:ease-out ${
+          isActive ? 'font-semibold text-ink before:scale-x-100' : 'font-medium text-ink-2 before:scale-x-0'
+        }`
       }
     >
-      <Icon className="size-5" aria-hidden="true" />
-      {label}
+      {({ isActive }) => (
+        <>
+          <span className="relative">
+            <Icon className="size-5" aria-hidden="true" />
+            {isActive && <span className="tab-ping" aria-hidden="true" />}
+          </span>
+          {label}
+        </>
+      )}
     </NavLink>
   )
 }

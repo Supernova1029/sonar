@@ -63,11 +63,15 @@ function LoginForm({ notOfficer }) {
   return (
     <div className="mx-auto w-full max-w-[480px] px-4 py-12 md:py-16">
       <div>
-        <h1 className="text-[44px] leading-[1.02] font-bold">Masuk petugas</h1>
-        <p className="mt-2 text-[17px] text-ink-2">Untuk petugas yang memperbarui status penanganan laporan warga.</p>
+        <h1 data-reveal="title" className="text-[44px] leading-[1.02] font-bold">
+          Masuk petugas
+        </h1>
+        <p data-reveal="up" style={{ '--d': '150ms' }} className="mt-2 text-[17px] text-ink-2">
+          Untuk petugas yang memperbarui status penanganan laporan warga.
+        </p>
 
         {notOfficer && (
-          <div className="mt-5 rounded-md bg-st-warn/15 p-3 text-[15px] text-[#f3c55a]">
+          <div className="rise-in mt-5 rounded-md bg-st-warn/15 p-3 text-[15px] text-[#f3c55a]">
             Akun ini bukan akun petugas.{' '}
             <button type="button" className="font-semibold underline" onClick={() => officer.auth.signOut({ scope: 'local' })}>
               Keluar
@@ -75,7 +79,7 @@ function LoginForm({ notOfficer }) {
           </div>
         )}
 
-        <form onSubmit={submit} className="mt-8 space-y-4">
+        <form onSubmit={submit} data-reveal="up" style={{ '--d': '250ms' }} className="mt-8 space-y-4">
           <Field label="Email" type="email" value={email} onChange={setEmail} autoComplete="username" />
           <Field label="Kata sandi" type="password" value={password} onChange={setPassword} autoComplete="current-password" />
           {error && <ErrorNote error={error} />}
@@ -84,7 +88,7 @@ function LoginForm({ notOfficer }) {
           </Button>
         </form>
 
-        <div className="mt-8 rounded-md border border-dashed border-ink/30 p-4 text-[15px]">
+        <div data-reveal="up" style={{ '--d': '350ms' }} className="mt-8 rounded-md border border-dashed border-ink/30 p-4 text-[15px]">
           <p className="flex items-center gap-2 font-semibold">
             <KeyRound className="size-4 text-ink" aria-hidden="true" />
             Akun demo untuk juri
@@ -156,12 +160,14 @@ function Dashboard({ email }) {
     <div className="mx-auto w-full max-w-[1100px] px-4 py-8 md:px-6 md:py-12">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-[40px] leading-[1.02] font-bold md:text-[52px]">Antrean penanganan</h1>
-          <p className="mt-2 max-w-2xl text-[17px] text-ink-2">
+          <h1 data-reveal="title" className="text-[40px] leading-[1.02] font-bold md:text-[52px]">
+            Antrean penanganan
+          </h1>
+          <p data-reveal="up" style={{ '--d': '150ms' }} className="mt-2 max-w-2xl text-[17px] text-ink-2">
             Diurutkan dari laporan paling dalam: yang paling lama dibiarkan dan paling banyak didukung warga ada di atas.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div data-reveal="up" style={{ '--d': '220ms' }} className="flex items-center gap-3">
           <span className="hidden text-[14px] text-ink-2 sm:inline">{email}</span>
           <Button size="sm" variant="ghost" onClick={() => officer.auth.signOut({ scope: 'local' })}>
             <LogOut className="size-4" aria-hidden="true" />
@@ -170,7 +176,13 @@ function Dashboard({ email }) {
         </div>
       </header>
 
-      <div className="mt-8 inline-flex max-w-full overflow-x-auto rounded-md border border-ink/25 p-0.5" role="group" aria-label="Status laporan">
+      <div
+        data-reveal="up"
+        style={{ '--d': '280ms' }}
+        className="mt-8 inline-flex max-w-full overflow-x-auto rounded-md border border-ink/25 p-0.5"
+        role="group"
+        aria-label="Status laporan"
+      >
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -186,7 +198,7 @@ function Dashboard({ email }) {
         ))}
       </div>
 
-      <div className="mt-5 border-t-2 border-ink">
+      <div data-reveal="up" style={{ '--d': '340ms' }} className="mt-5 border-t-2 border-ink">
         {loading ? (
           <SonarLoader />
         ) : error ? (
@@ -196,7 +208,8 @@ function Dashboard({ email }) {
         ) : rows.length === 0 ? (
           <EmptyState icon={CircleCheck} title="Antrean kosong" text="Tidak ada laporan di tahap ini." />
         ) : (
-          <ul>
+          // Ganti tab = daftar baru naik bergantian, paling dalam lebih dulu.
+          <ul key={tab} data-reveal="list">
             {rows.map((r) => (
               <QueueRow key={r.id} report={r} onAction={(status) => setAction({ report: r, status })} />
             ))}
@@ -305,12 +318,12 @@ function ActionModal({ report, status, onClose, onDone }) {
 
   return (
     <div
-      className="fixed inset-0 z-[2000] flex items-end justify-center bg-deep-950/75 sm:items-center sm:p-4"
+      className="fade-in fixed inset-0 z-[2000] flex items-end justify-center bg-deep-950/75 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="action-title"
     >
-      <form onSubmit={submit} className="w-full max-w-lg rounded-t-lg bg-deep-850 p-5 sm:rounded-lg md:p-6">
+      <form onSubmit={submit} className="rise-in w-full max-w-lg rounded-t-lg bg-deep-850 p-5 sm:rounded-lg md:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="action-title" className="text-[30px] leading-tight font-bold">

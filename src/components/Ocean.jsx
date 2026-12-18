@@ -25,6 +25,9 @@ function waterAt(p) {
   return `rgb(${STOPS[STOPS.length - 1][1].join(' ')})`
 }
 
+// Lama "kamera" menyelam saat berpindah halaman.
+const DIVE_MS = 1300
+
 const smoothstep = (a, b, v) => {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)))
   return t * t * (3 - 2 * t)
@@ -52,6 +55,9 @@ export default function Ocean() {
   const home = pathname === '/'
   const homeRef = useRef(home)
   const kickRef = useRef(null)
+  const diveRef = useRef(null)
+  const prevPathRef = useRef(null)
+  const firstPaintRef = useRef(true)
   const waterRef = useRef(null)
   const raysRef = useRef(null)
   const canvasRef = useRef(null)
@@ -64,7 +70,10 @@ export default function Ocean() {
   useEffect(() => {
     const water = waterRef.current
     const rays = raysRef.current
+    const first = firstPaintRef.current
+    firstPaintRef.current = false
     let raf = 0
+    let settle = 0
     const paint = () => {
       raf = 0
       const max = document.documentElement.scrollHeight - window.innerHeight
@@ -75,6 +84,23 @@ export default function Ocean() {
     const onScroll = () => {
       if (!raf) raf = requestAnimationFrame(paint)
     }
+    // Pindah ke halaman lain = menyelam, kembali ke beranda = naik ke permukaan: warna air dan cahaya
+    // matahari berubah pelan seiring gerak kamera. Halaman lain yang dibuka langsung juga mulai dari permukaan.
+    if (!prefersReducedMotion() && !(first && home)) {
+      if (first) {
+        water.style.transitionDuration = '0s'
+        rays.style.transitionDuration = '0s'
+        water.style.backgroundColor = waterAt(0)
+        rays.style.opacity = '1'
+        void water.offsetWidth
+      }
+      water.style.transitionDuration = `${DIVE_MS}ms`
+      rays.style.transitionDuration = `${DIVE_MS}ms`
+      settle = setTimeout(() => {
+        water.style.transitionDuration = ''
+        rays.style.transitionDuration = ''
+      }, DIVE_MS)
+    }
     paint()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
@@ -82,6 +108,7 @@ export default function Ocean() {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
       cancelAnimationFrame(raf)
+      clearTimeout(settle)
     }
   }, [home])
 
@@ -111,6 +138,13 @@ export default function Ocean() {
     let flakes = []
     let mode = null
     let popW = 0
+    let dive = null
+
+    // dir -1: menyelam (isi laut naik melewati layar), +1: naik ke permukaan, pecahan = selaman pendek.
+    diveRef.current = (dir) => {
+      if (still) return
+      dive = { t0: performance.now(), dist: dir * Math.min(900, env.h * 0.85) }
+    }
 
     env.reveal = (x, y) => {
       if (!env.torch) return 0
@@ -180,7 +214,13 @@ export default function Ocean() {
       if (homeRef.current !== mode) populate()
       env.t = still ? 0 : now / 1000
       env.dt = dt
-      env.sy = still ? 0 : window.scrollY
+      let off = 0
+      if (dive) {
+        const p = Math.max(0, (now - dive.t0) / DIVE_MS)
+        if (p >= 1) dive = null
+        else off = dive.dist * (1 - p) ** 3
+      }
+      env.sy = still ? 0 : window.scrollY + off
       const view = mode ? (env.S > 0 ? Math.min(1, env.sy / env.S) : 0) : PAGE_DEPTH
       env.home = mode
       env.view = view
@@ -252,6 +292,7 @@ export default function Ocean() {
       cancelAnimationFrame(raf)
       ro.disconnect()
       kickRef.current = null
+      diveRef.current = null
       window.removeEventListener('resize', onResize)
       window.removeEventListener('pointermove', onPointer)
       window.removeEventListener('pointerdown', onPointer)
@@ -261,6 +302,18 @@ export default function Ocean() {
       window.removeEventListener('sonar:ping', onPingEvent)
     }
   }, [])
+
+  // Dipasang sesudah efek kanvas supaya diveRef sudah terisi saat halaman pertama dibuka.
+  useEffect(() => {
+    const prev = prevPathRef.current
+    prevPathRef.current = pathname
+    if (prev === pathname) return
+    if (prev === null) {
+      if (!home) diveRef.current?.(-1)
+      return
+    }
+    diveRef.current?.(home ? 1 : prev === '/' ? -1 : -0.4)
+  }, [pathname, home])
 
   return (
     <div className="pointer-events-none fixed inset-0 -z-10" aria-hidden="true">

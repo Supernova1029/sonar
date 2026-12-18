@@ -74,7 +74,7 @@ export function ErrorNote({ error, onRetry, className = '' }) {
 
 export function EmptyState({ title, text, action, icon: Icon }) {
   return (
-    <div className="flex flex-col items-center px-6 py-14 text-center">
+    <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
       {Icon && <Icon className="mb-3 size-8 text-ink-2" aria-hidden="true" />}
       <p className="font-display text-[22px] leading-tight font-bold">{title}</p>
       {text && <p className="mt-1.5 max-w-sm text-[15px] text-ink-2">{text}</p>}
