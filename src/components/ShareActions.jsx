@@ -1,8 +1,6 @@
 import { useState } from 'react'
 import { Check, Link2, MessageCircle, Share2 } from 'lucide-react'
-
-const action =
-  'inline-flex items-center gap-1.5 font-semibold underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink'
+import { textAction as action } from './ui.jsx'
 
 // Bagikan laporan supaya warga lain ikut menekan Dukung: makin banyak dukungan, makin dalam laporannya
 // dan makin cepat masuk antrean petugas. Laporan yang selesai dibagikan sebagai bukti penanganan.

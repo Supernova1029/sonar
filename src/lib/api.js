@@ -36,6 +36,12 @@ export async function fetchReportsByIds(ids) {
   return unwrap(await supabase.from('report_feed').select(FEED_COLUMNS).in('id', ids))
 }
 
+// Laporan yang dipantau dari perangkat ini (kode lacak bersifat publik, sama seperti di peta).
+export async function fetchReportsByCodes(codes) {
+  if (!codes.length) return []
+  return unwrap(await supabase.from('report_feed').select(FEED_COLUMNS).in('code', codes))
+}
+
 export async function fetchEvents(reportId) {
   return unwrap(
     await supabase

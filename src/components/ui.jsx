@@ -18,6 +18,10 @@ const VARIANTS = {
 }
 const SIZES = { sm: 'h-9 px-3 text-[15px]', md: 'h-11 px-4 text-base', lg: 'h-12 px-5 text-[17px]' }
 
+// Aksi sekunder berupa teks bergaris bawah (bagikan, salin, pantau).
+export const textAction =
+  'inline-flex items-center gap-1.5 font-semibold underline decoration-ink/30 underline-offset-4 transition-colors hover:decoration-ink'
+
 // Kolom isian: garis tepi tegas, teks 16px (iOS tidak memperbesar halaman saat fokus).
 export const inputClass =
   'w-full rounded-md border border-ink/25 bg-deep-850 px-3 text-[16px] text-ink placeholder:text-ink-2/80 hover:border-ink/50 focus:border-ink'

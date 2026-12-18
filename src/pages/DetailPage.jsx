@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import L from 'leaflet'
 import { Circle, MapContainer, Marker } from 'react-leaflet'
-import { ArrowLeft, Check, RotateCcw, SearchX, ThumbsUp, Users } from 'lucide-react'
+import { ArrowLeft, Bell, BellRing, Check, RotateCcw, SearchX, ThumbsUp, Users } from 'lucide-react'
 import { fetchEvents, fetchReport, myRelations, photoUrl, reopenReport, supportReport } from '../lib/api.js'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { useTween } from '../lib/motion.js'
@@ -10,7 +10,8 @@ import { BaseTiles, SCAN_RADIUS, pinIcon } from '../lib/map.jsx'
 import { STATUS, STATUS_FLOW, StatusBadge } from '../lib/status.jsx'
 import { ZONES, depthBreakdown, formatDepth, zoneIndex } from '../lib/depth.js'
 import { errorMessage, formatDate, formatDays, nf, timeAgo } from '../lib/format.js'
-import { Button, EmptyState, ErrorNote, SonarLoader, inputClass } from '../components/ui.jsx'
+import { Button, EmptyState, ErrorNote, SonarLoader, inputClass, textAction } from '../components/ui.jsx'
+import { setWatched, skipNext, useWatched } from '../lib/kabar.js'
 import { CodeChip, SimTag } from '../components/badges.jsx'
 import DepthMeter from '../components/DepthMeter.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
@@ -80,6 +81,8 @@ export default function DetailPage() {
         <div data-reveal="up" style={{ '--d': '300ms' }} className="flex flex-col items-start gap-3 sm:items-end">
           <SupportAction report={r} relation={relation} onDone={refresh} onBoost={setBoostFrom} boosted={boostFrom != null} />
           <ShareActions code={r.code} label={r.category_label} done={done} className="sm:justify-end" />
+          {/* Laporan sendiri/yang didukung sudah otomatis dikabarkan; laporan lain bisa dipantau */}
+          {!relation && <WatchToggle code={r.code} />}
         </div>
       </header>
 
@@ -141,6 +144,16 @@ export default function DetailPage() {
 
 function Page({ children }) {
   return <div className="mx-auto w-full max-w-[1240px] px-4 py-6 md:px-6 md:py-10">{children}</div>
+}
+
+function WatchToggle({ code }) {
+  const on = useWatched().includes(code)
+  return (
+    <button type="button" onClick={() => setWatched(code, !on)} aria-pressed={on} className={`${textAction} text-[15px]`}>
+      {on ? <BellRing className="size-4 text-sonar-300" aria-hidden="true" /> : <Bell className="size-4 text-sonar-300" aria-hidden="true" />}
+      {on ? 'Dipantau, kabarnya masuk ke Laporanku' : 'Pantau laporan ini'}
+    </button>
+  )
 }
 
 function SupportAction({ report: r, relation, onDone, onBoost, boosted = false }) {
@@ -321,6 +334,7 @@ function ReopenBox({ report, onDone }) {
     setBusy(true)
     setError(null)
     try {
+      skipNext(report.id) // perubahan karena tindakan sendiri tidak perlu dikabarkan
       await reopenReport(report.id, note)
       setOpen(false)
       await onDone()

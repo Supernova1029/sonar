@@ -1,6 +1,7 @@
 import { Link, NavLink } from 'react-router'
 import { Activity, FileText, House, Map as MapIcon, Plus } from 'lucide-react'
 import Logo from './Logo.jsx'
+import { useUnread } from '../lib/kabar.js'
 
 const LINKS = [
   { to: '/peta', label: 'Peta laporan' },
@@ -29,6 +30,7 @@ export default function Navbar() {
                 }
               >
                 {l.label}
+                {l.to === '/laporanku' && <UnreadCount className="ml-1.5" />}
               </NavLink>
             ))}
           </nav>
@@ -66,13 +68,27 @@ export default function Navbar() {
           <span className="text-[12px] font-bold">Lapor</span>
         </NavLink>
         <BottomLink to="/pantau" icon={Activity} label="Pantau" />
-        <BottomLink to="/laporanku" icon={FileText} label="Laporanku" />
+        <BottomLink to="/laporanku" icon={FileText} label="Laporanku" badge />
       </nav>
     </>
   )
 }
 
-function BottomLink({ to, icon: Icon, label, end }) {
+// Jumlah kabar status yang belum dibaca (status laporan berubah, dukungan bertambah).
+function UnreadCount({ className = '' }) {
+  const n = useUnread()
+  if (!n) return null
+  return (
+    <span
+      className={`pop-in inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-sonar-400 px-1 text-[11px] leading-none font-bold text-abyss-950 ${className}`}
+    >
+      {n > 9 ? '9+' : n}
+      <span className="sr-only"> kabar baru</span>
+    </span>
+  )
+}
+
+function BottomLink({ to, icon: Icon, label, end, badge = false }) {
   return (
     <NavLink
       to={to}
@@ -88,6 +104,7 @@ function BottomLink({ to, icon: Icon, label, end }) {
           <span className="relative">
             <Icon className="size-5" aria-hidden="true" />
             {isActive && <span className="tab-ping" aria-hidden="true" />}
+            {badge && <UnreadCount className="absolute -top-1.5 -right-3" />}
           </span>
           {label}
         </>
