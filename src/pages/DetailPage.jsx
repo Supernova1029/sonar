@@ -95,7 +95,9 @@ export default function DetailPage() {
           {r.description && <p className="mt-5 max-w-[40rem] text-[18px] leading-relaxed">{r.description}</p>}
 
           <section className="mt-12">
-            <h2 className="text-[30px] leading-tight font-bold">Riwayat penanganan</h2>
+            <h2 data-reveal="title" className="text-[30px] leading-tight font-bold">
+              Riwayat penanganan
+            </h2>
             <StatusFlow status={r.status} />
             <Timeline events={events} />
             {done && (
@@ -111,7 +113,9 @@ export default function DetailPage() {
         <aside className="min-w-0 space-y-12">
           <DepthPanel report={r} boostFrom={boostFrom} />
           <section>
-            <h2 className="text-[24px] leading-tight font-bold">Lokasi</h2>
+            <h2 data-reveal="title" className="text-[24px] leading-tight font-bold">
+              Lokasi
+            </h2>
             <div className="mt-3 h-60 overflow-hidden rounded-lg border border-line">
               <MiniMap report={r} />
             </div>
@@ -202,8 +206,10 @@ function DepthPanel({ report: r, boostFrom = null }) {
         <DepthMeter depth={r.depth_m} done={resolved} />
       </div>
 
-      <h3 className="mt-8 text-[20px] font-bold">Kenapa sedalam ini?</h3>
-      <dl className="mt-2 border-t border-ink text-[16px]">
+      <h3 data-reveal="title" className="mt-8 text-[20px] font-bold">
+        Kenapa sedalam ini?
+      </h3>
+      <dl data-reveal="list" style={{ '--d': '150ms' }} className="mt-2 border-t border-ink text-[16px]">
         <Row label={`${resolved ? 'Lama penanganan' : 'Dibiarkan'} ${formatDays(b.days)}`} value={`${nf.format(Math.round(b.fromDays))} m`} />
         <Row label={`${nf.format(b.supports)} dukungan warga (selain pelapor)`} value={`${nf.format(Math.round(b.fromSupports))} m`} />
         <Row label="Bobot kategori (sudah termasuk)" value={`× ${String(b.weight).replace('.', ',')}`} />
@@ -251,7 +257,7 @@ function StatusFlow({ status }) {
 function Timeline({ events }) {
   if (!events?.length) return null
   return (
-    <ol className="mt-6 border-t border-line">
+    <ol data-reveal="list" className="mt-6 border-t border-line">
       {events.map((ev) => {
         const s = STATUS[ev.status] ?? STATUS.diterima
         const Icon = s.icon
@@ -317,7 +323,9 @@ function ReopenBox({ report, onDone }) {
 
   return (
     <section className="mt-12 border-t-2 border-ink pt-6">
-      <h2 className="text-[26px] leading-tight font-bold">Masih belum beres?</h2>
+      <h2 data-reveal="title" className="text-[26px] leading-tight font-bold">
+        Masih belum beres?
+      </h2>
       <p className="mt-2 max-w-[40rem] text-[16px] text-ink-2">
         Kamu ikut melaporkan atau mendukung laporan ini. Kalau perbaikannya belum tuntas, buka kembali laporannya. Petugas akan
         melihatnya lagi di antrean dan kedalamannya terus bertambah.

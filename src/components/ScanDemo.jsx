@@ -213,7 +213,7 @@ export default function ScanDemo() {
         </span>
         <span
           className="pointer-events-none absolute rounded-[3px] bg-white/90 px-1 text-[12px] text-ink-2 transition-opacity duration-300"
-          style={{ ...pct(pin.x - R * 0.72, pin.y - R * 0.72), translate: '-50% -50%', opacity: touched ? 0 : 1 }}
+          style={{ ...pct(pin.x - R + 10, pin.y), translate: '0 -50%', opacity: touched ? 0 : 1 }}
         >
           radius 100 m
         </span>

@@ -3,6 +3,7 @@ import { Route, Routes, useLocation } from 'react-router'
 import Navbar from './components/Navbar.jsx'
 import { ConfigBanner, SonarLoader } from './components/ui.jsx'
 import Home from './pages/Home.jsx'
+import { useScrollReveal } from './lib/motion.js'
 
 // Halaman dimuat terpisah (code splitting) supaya beranda ringan dibuka.
 const MapPage = lazy(() => import('./pages/MapPage.jsx'))
@@ -23,6 +24,7 @@ function ScrollToTop() {
 
 export default function App() {
   const location = useLocation()
+  useScrollReveal()
   return (
     <div className="flex min-h-dvh flex-col">
       <ScrollToTop />

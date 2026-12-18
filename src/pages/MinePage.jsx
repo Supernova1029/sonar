@@ -79,7 +79,7 @@ function Section({ title, rows }) {
       <h2 className="text-[26px] leading-tight font-bold">
         {title} <span className="font-medium text-ink-2">{rows.length}</span>
       </h2>
-      <ul className="mt-3 divide-y divide-line border-y border-line">
+      <ul data-reveal="list" className="mt-3 divide-y divide-line border-y border-line">
         {rows.map((r) => (
           <li key={r.id}>
             <ReportListItem report={r} />

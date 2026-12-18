@@ -1,5 +1,8 @@
 export const nf = new Intl.NumberFormat('id-ID')
 const nf1 = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 })
+const nfFixed1 = new Intl.NumberFormat('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+// Untuk angka hari yang sedang berhitung naik: satu desimal tetap, agar lebarnya tidak melompat.
+export const countDays = (d) => `${nfFixed1.format(d)} hari`
 const rtf = new Intl.RelativeTimeFormat('id', { numeric: 'auto' })
 const dtf = new Intl.DateTimeFormat('id-ID', {
   day: 'numeric',

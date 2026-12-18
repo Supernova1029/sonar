@@ -5,8 +5,8 @@ import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { useInView } from '../lib/motion.js'
 import { CATEGORIES } from '../lib/categories.jsx'
 import { ZONES, formatDepth, zoneOf } from '../lib/depth.js'
-import { formatDays, nf, timeAgo } from '../lib/format.js'
-import { ErrorNote, SonarLoader } from '../components/ui.jsx'
+import { countDays, formatDays, nf, timeAgo } from '../lib/format.js'
+import { CountUp, ErrorNote, SonarLoader } from '../components/ui.jsx'
 import { SimTag } from '../components/badges.jsx'
 
 // Satu seri → satu warna netral. Biru laut dipakai khusus untuk kedalaman.
@@ -49,16 +49,23 @@ export default function StatsPage() {
   const s = useMemo(() => computeStats(data ?? []), [data])
   const ready = !loading && !error
 
-  const headline = !ready
-    ? 'Seberapa cepat laporan warga ditangani?'
-    : s.avgDays == null
-      ? 'Belum ada laporan yang selesai ditangani.'
-      : `Rata-rata ${formatDays(s.avgDays)} sampai laporan warga ditangani.`
+  const headline = !ready ? (
+    'Seberapa cepat laporan warga ditangani?'
+  ) : s.avgDays == null ? (
+    'Belum ada laporan yang selesai ditangani.'
+  ) : (
+    <>
+      Rata-rata <CountUp value={s.avgDays} format={countDays} final={formatDays} duration={1600} /> sampai laporan warga ditangani.
+    </>
+  )
 
   return (
     <div className="mx-auto w-full max-w-[1240px] px-4 py-8 md:px-6 md:py-12">
-      <h1 className="max-w-[20ch] text-[40px] leading-[1.02] font-bold md:text-[60px]">{headline}</h1>
-      <p className="mt-4 max-w-[42rem] text-[17px] text-ink-2">
+      {/* Judul dipasang ulang setelah data siap, jadi jawabannya ikut "muncul ke permukaan" */}
+      <h1 key={ready ? 'siap' : 'muat'} data-reveal="title" className="max-w-[20ch] text-[40px] leading-[1.02] font-bold md:text-[60px]">
+        {headline}
+      </h1>
+      <p data-reveal="up" style={{ '--d': '150ms' }} className="mt-4 max-w-[42rem] text-[17px] text-ink-2">
         Dihitung langsung dari laporan warga dan bisa diperiksa siapa pun, tanpa login.{' '}
         {s.hasDemo && (
           <span className="whitespace-nowrap">
@@ -73,37 +80,50 @@ export default function StatsPage() {
         <ErrorNote className="mt-6" error={error} onRetry={() => reload()} />
       ) : (
         <>
-          <dl className="mt-10 grid grid-cols-2 border-t-2 border-ink md:grid-cols-4">
-            <Figure value={nf.format(s.total)} label="laporan masuk" />
-            <Figure value={nf.format(s.active)} label={`belum selesai, ${nf.format(s.processing)} sedang diproses`} />
-            <Figure value={nf.format(s.done)} label="selesai dengan foto bukti" />
-            <Figure value={nf.format(s.supports)} label="dukungan warga, pengganti laporan dobel" />
+          <div data-reveal="rule" className="mt-10 h-0.5 bg-ink" />
+          <dl data-reveal="list" style={{ '--d': '200ms' }} className="grid grid-cols-2 md:grid-cols-4">
+            <Figure value={<CountUp value={s.total} />} label="laporan masuk" />
+            <Figure value={<CountUp value={s.active} />} label={`belum selesai, ${nf.format(s.processing)} sedang diproses`} />
+            <Figure value={<CountUp value={s.done} />} label="selesai dengan foto bukti" />
+            <Figure value={<CountUp value={s.supports} />} label="dukungan warga, pengganti laporan dobel" />
           </dl>
 
           <div className="mt-16 grid gap-x-16 gap-y-14 lg:grid-cols-2">
             <section>
-              <h2 className="text-[28px] leading-[1.1] font-bold md:text-[32px]">
-                {s.active ? `${s.deepShare}% laporan aktif sudah tenggelam ke zona dalam` : 'Tidak ada laporan aktif'}
+              <h2 data-reveal="title" className="text-[28px] leading-[1.1] font-bold md:text-[32px]">
+                {s.active ? (
+                  <>
+                    <CountUp value={s.deepShare} format={(v) => `${Math.round(v)}%`} /> laporan aktif sudah tenggelam ke zona dalam
+                  </>
+                ) : (
+                  'Tidak ada laporan aktif'
+                )}
               </h2>
-              <p className="mt-2 text-[16px] text-ink-2">
+              <p data-reveal="up" style={{ '--d': '120ms' }} className="mt-2 text-[16px] text-ink-2">
                 Zona Tengah Malam dan Abisal. Makin banyak laporan di sana, makin besar tunggakan penanganan.
               </p>
               <ZoneDistribution zones={s.zoneCounts} total={s.active} />
             </section>
             <section>
-              <h2 className="text-[28px] leading-[1.1] font-bold md:text-[32px]">
+              <h2 data-reveal="title" className="text-[28px] leading-[1.1] font-bold md:text-[32px]">
                 {s.perCategory.length ? `${s.perCategory[0].short} paling lama ditangani` : 'Waktu penanganan per kategori'}
               </h2>
-              <p className="mt-2 text-[16px] text-ink-2">Rata-rata hari dari laporan masuk sampai selesai, per kategori.</p>
+              <p data-reveal="up" style={{ '--d': '120ms' }} className="mt-2 text-[16px] text-ink-2">
+                Rata-rata hari dari laporan masuk sampai selesai, per kategori.
+              </p>
               <CategoryBars rows={s.perCategory} />
             </section>
           </div>
 
           <div className="mt-16 grid gap-x-16 gap-y-14 lg:grid-cols-2">
             <section>
-              <h2 className="text-[28px] leading-[1.1] font-bold md:text-[32px]">Paling dalam saat ini</h2>
-              <p className="mt-2 text-[16px] text-ink-2">Paling lama dibiarkan atau paling banyak didukung, seharusnya ditangani lebih dulu.</p>
-              <ol className="mt-5 border-t border-ink">
+              <h2 data-reveal="title" className="text-[28px] leading-[1.1] font-bold md:text-[32px]">
+                Paling dalam saat ini
+              </h2>
+              <p data-reveal="up" style={{ '--d': '120ms' }} className="mt-2 text-[16px] text-ink-2">
+                Paling lama dibiarkan atau paling banyak didukung, seharusnya ditangani lebih dulu.
+              </p>
+              <ol data-reveal="list" style={{ '--d': '200ms' }} className="mt-5 border-t border-ink">
                 {s.deepest.map((r, i) => {
                   const z = zoneOf(r.depth_m)
                   return (
@@ -126,9 +146,13 @@ export default function StatsPage() {
               </ol>
             </section>
             <section>
-              <h2 className="text-[28px] leading-[1.1] font-bold md:text-[32px]">Baru diselesaikan</h2>
-              <p className="mt-2 text-[16px] text-ink-2">Lengkap dengan lama penanganan sejak dilaporkan.</p>
-              <ol className="mt-5 border-t border-ink">
+              <h2 data-reveal="title" className="text-[28px] leading-[1.1] font-bold md:text-[32px]">
+                Baru diselesaikan
+              </h2>
+              <p data-reveal="up" style={{ '--d': '120ms' }} className="mt-2 text-[16px] text-ink-2">
+                Lengkap dengan lama penanganan sejak dilaporkan.
+              </p>
+              <ol data-reveal="list" style={{ '--d': '200ms' }} className="mt-5 border-t border-ink">
                 {s.recent.map((r) => (
                   <Row
                     key={r.id}

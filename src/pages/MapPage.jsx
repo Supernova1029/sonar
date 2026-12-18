@@ -118,7 +118,7 @@ export default function MapPage() {
           ) : reports.length === 0 ? (
             <EmptyState icon={Radar} title="Tidak ada laporan" text="Tidak ada laporan yang cocok dengan filter ini." />
           ) : (
-            <ul className="divide-y divide-line">
+            <ul data-reveal="list" className="divide-y divide-line">
               {reports.map((r) => (
                 <li key={r.id}>
                   <ReportListItem report={r} active={r.id === selectedId} onSelect={() => setSelectedId(r.id)} />

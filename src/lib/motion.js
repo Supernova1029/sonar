@@ -30,6 +30,41 @@ export function useInView({ threshold = 0.2, rootMargin = '0px' } = {}) {
   return [setNode, inView]
 }
 
+// Satu pengamat untuk seluruh aplikasi: elemen ber-data-reveal diberi data-in sekali, saat pertama masuk layar.
+// Elemen yang muncul belakangan (data selesai dimuat, pindah halaman) ikut terdaftar lewat MutationObserver.
+export function useScrollReveal() {
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined' || typeof MutationObserver === 'undefined') return
+    const reveal = (el) => {
+      if (el.dataset.reveal === 'list') [...el.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 10)))
+      el.setAttribute('data-in', '')
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue
+          io.unobserve(e.target)
+          reveal(e.target)
+        }
+      },
+      { rootMargin: '0px 0px -8% 0px' },
+    )
+    const watch = (root) => {
+      if (root.matches?.('[data-reveal]:not([data-in])')) io.observe(root)
+      root.querySelectorAll?.('[data-reveal]:not([data-in])').forEach((el) => io.observe(el))
+    }
+    watch(document.body)
+    const mo = new MutationObserver((records) => {
+      for (const r of records) for (const n of r.addedNodes) if (n.nodeType === 1) watch(n)
+    })
+    mo.observe(document.body, { childList: true, subtree: true })
+    return () => {
+      io.disconnect()
+      mo.disconnect()
+    }
+  }, [])
+}
+
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3)
 
 // Angka yang bergerak mulus ke nilai barunya, seperti jarum alat ukur kedalaman.

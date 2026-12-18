@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import { LoaderCircle, TriangleAlert } from 'lucide-react'
 import { isConfigured } from '../lib/supabase.js'
-import { errorMessage } from '../lib/format.js'
+import { errorMessage, nf } from '../lib/format.js'
+import { prefersReducedMotion, useInView, useTween } from '../lib/motion.js'
 
 const BASE =
   'inline-flex items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition duration-150 active:translate-y-px ' +
@@ -89,5 +90,23 @@ export function ConfigBanner() {
       Supabase belum dikonfigurasi. Isi <code className="font-mono">VITE_SUPABASE_URL</code> dan{' '}
       <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> di <code className="font-mono">.env.local</code>.
     </div>
+  )
+}
+
+// Angka yang berhitung naik saat pertama terlihat. Lebarnya dipesan dengan teks akhir (tak terlihat),
+// jadi kalimat di sekitarnya tidak bergeser selama angka berjalan.
+export function CountUp({ value, format = (v) => nf.format(Math.round(v)), final = format, duration = 1400, delay = 0 }) {
+  const [ref, inView] = useInView({ threshold: 0.5 })
+  const goal = Number(value) || 0
+  const target = inView || prefersReducedMotion() ? goal : 0
+  const shown = useTween(target, { from: 0, duration, delay })
+  const done = target === goal && shown === goal
+  return (
+    <span ref={ref} className="relative inline-block tabular-nums">
+      <span className="invisible" aria-hidden="true">
+        {final(goal)}
+      </span>
+      <span className="absolute inset-y-0 left-0 whitespace-nowrap">{done ? final(goal) : format(shown)}</span>
+    </span>
   )
 }
