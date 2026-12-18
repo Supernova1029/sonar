@@ -17,6 +17,7 @@ import { Button, ErrorNote, inputClass } from '../components/ui.jsx'
 import { CodeChip, ZoneBadge } from '../components/badges.jsx'
 import DepthMeter from '../components/DepthMeter.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
+import ShareActions from '../components/ShareActions.jsx'
 
 const MIN_SCAN_MS = 1400 // animasi sonar minimal terlihat sekian lama
 const PULSE_MS = 1400
@@ -106,7 +107,8 @@ export default function ReportPage() {
     setDone(null)
   }
 
-  if (phase === 'done' && done) return <DonePanel result={done} onAgain={reset} />
+  if (phase === 'done' && done)
+    return <DonePanel result={done} label={CATEGORIES.find((c) => c.id === category)?.label ?? 'kerusakan'} onAgain={reset} />
   if (phase === 'supported' && supported) return <SupportedPanel report={supported} onAgain={reset} />
 
   const steps = [
@@ -601,11 +603,15 @@ function SupportedPanel({ report, onAgain }) {
           Lapor kerusakan lain
         </Button>
       </div>
+      <div data-reveal="up" style={{ '--d': '520ms' }} className="mt-8 border-t border-line pt-5">
+        <p className="text-[15px] text-ink-2">Ajak tetangga yang juga terdampak untuk ikut mendukung laporan ini.</p>
+        <ShareActions code={report.code} label={report.category_label} className="mt-3" />
+      </div>
     </div>
   )
 }
 
-function DonePanel({ result, onAgain }) {
+function DonePanel({ result, label, onAgain }) {
   return (
     <div className="mx-auto w-full max-w-[680px] px-4 py-12 md:py-20">
       <p data-reveal="up" className="flex items-center gap-2 text-[16px] font-semibold">
@@ -629,7 +635,14 @@ function DonePanel({ result, onAgain }) {
           Lapor kerusakan lain
         </Button>
       </div>
-      <p data-reveal="up" style={{ '--d': '450ms' }} className="mt-6 text-[15px] text-ink-2">
+      <div data-reveal="up" style={{ '--d': '440ms' }} className="mt-8 border-t border-line pt-5">
+        <p className="text-[15px] text-ink-2">
+          Ajak warga lain yang terdampak untuk menekan Dukung. Makin banyak dukungan, makin dalam laporanmu dan makin cepat
+          ditangani.
+        </p>
+        <ShareActions code={result.code} label={label} className="mt-3" />
+      </div>
+      <p data-reveal="up" style={{ '--d': '500ms' }} className="mt-6 text-[15px] text-ink-2">
         Laporanmu juga tersimpan di{' '}
         <Link to="/laporanku" className="font-semibold text-ink underline underline-offset-4">
           Laporanku

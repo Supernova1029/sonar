@@ -14,6 +14,7 @@ import { Button, EmptyState, ErrorNote, SonarLoader, inputClass } from '../compo
 import { CodeChip, SimTag } from '../components/badges.jsx'
 import DepthMeter from '../components/DepthMeter.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
+import ShareActions from '../components/ShareActions.jsx'
 
 export default function DetailPage() {
   const { code } = useParams()
@@ -76,8 +77,9 @@ export default function DetailPage() {
             Dilaporkan {timeAgo(r.created_at)} · {formatDate(r.created_at)}
           </p>
         </div>
-        <div data-reveal="up" style={{ '--d': '300ms' }}>
+        <div data-reveal="up" style={{ '--d': '300ms' }} className="flex flex-col items-start gap-3 sm:items-end">
           <SupportAction report={r} relation={relation} onDone={refresh} onBoost={setBoostFrom} boosted={boostFrom != null} />
+          <ShareActions code={r.code} label={r.category_label} done={done} className="sm:justify-end" />
         </div>
       </header>
 
