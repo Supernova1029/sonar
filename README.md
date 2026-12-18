@@ -27,6 +27,10 @@ tersumbat, dan lainnya) sekaligus **mencegah laporan dobel** dan **memastikan la
 | **Halaman petugas** | Login petugas untuk memproses laporan. Status Selesai **wajib** disertai foto bukti. |
 | **Buka kembali** | Pelapor/pendukung bisa membuka kembali laporan yang ditandai Selesai padahal belum beres. |
 | **Kode lacak** | Setiap laporan punya kode (mis. `SNR-7K2QP`) untuk dipantau dari perangkat mana pun. |
+| **Tebak dari foto (AI)** ⭐ | Warga cukup memotret: AI di browser menebak kategori kerusakannya. Tanpa server AI dan tanpa biaya, foto tidak dikirim ke mana pun sebelum laporan dikirim. Kalau AI ragu, Sonar memberi dua saran, bukan memaksakan tebakan. |
+| **Kabar status** | Saat status laporan yang dikirim, didukung, atau dipantau berubah, muncul pemberitahuan di layar (dan notifikasi perangkat bila diizinkan). Pelapor juga dikabari saat warga lain mendukung laporannya. |
+| **Pantau & pindah perangkat** | Laporan warga lain bisa dipantau tanpa harus mendukung. Laporanku bisa dibuka di HP lain lewat kode QR atau tautan, tetap tanpa akun. |
+| **Bagikan** | Kirim laporan ke WhatsApp atau salin tautannya, lengkap dengan pratinjau tautan (Open Graph), agar tetangga ikut mendukung. |
 
 ### Rumus kedalaman
 
@@ -41,10 +45,25 @@ kedalaman = bobot kategori × (100 m × hari dibiarkan + 400 m × ln(1 + dukunga
 
 Kedalaman dihitung di database saat dibaca (view `report_feed`), jadi selalu terbaru tanpa cron.
 
+### Cara kerja tebak dari foto
+
+1. Foto diperkecil dan dipotong menjadi 256 × 256 piksel di browser.
+2. Model gambar **MobileCLIP-S0** mengubahnya menjadi vektor 512 angka. Model berjalan dengan ONNX Runtime Web di
+   Web Worker (animasi tetap mulus), diunduh sekali (±23 MB) lalu disimpan di cache browser. Tebakan berikutnya
+   selesai dalam ±0,4 detik.
+3. Vektor itu dibandingkan dengan vektor 44 deskripsi kategori yang dihitung sekali di komputer pengembang
+   (`scripts/ai-teks.mjs` → `src/lib/ai-teks.json`), termasuk deskripsi "bukan foto kerusakan". Peluang ≥ 60%:
+   kategori dipilih otomatis dan ditandai **AI**. Di bawah itu, Sonar menawarkan dua saran.
+
+Model dipakai dalam presisi fp16 (hasilnya identik dengan fp32, ukurannya setengah). Versi int8 sengaja tidak
+dipakai: pada model ini hasilnya rusak (kemiripan dengan fp32 hanya 0,05–0,39).
+
 ## Teknologi
 
 - **Frontend:** React 19, Vite, Tailwind CSS 4, React Router, Leaflet + OpenStreetMap (peta), lucide-react (ikon)
 - **Backend:** Supabase — PostgreSQL + **PostGIS** (pencarian radius `ST_DWithin`), Auth (sesi anonim & login petugas), Storage (foto), Realtime
+- **AI di browser:** ONNX Runtime Web + MobileCLIP-S0 (Apple, konversi ONNX `Xenova/mobileclip_s0`, diunduh dari
+  Hugging Face; lisensi Apple ML Research, dipakai non-komersial untuk lomba)
 - **Hosting:** Vercel
 
 ## Keamanan & privasi
@@ -56,14 +75,17 @@ Kedalaman dihitung di database saat dibaca (view `report_feed`), jadi selalu ter
 - Satu perangkat hanya bisa mendukung satu laporan sekali (primary key `report_id + user_id`).
 - Identitas pelapor disimpan terpisah (`report_owners`) dan tidak pernah dibuka ke publik.
 - Foto dikompres di browser lewat canvas, sehingga **metadata EXIF termasuk lokasi GPS** pengirim ikut terhapus.
+- Tebakan AI dihitung di perangkat warga. Tidak ada foto yang dikirim ke server mana pun sebelum laporan dikirim.
 
 ## Struktur
 
 ```
 src/
   pages/        Beranda, Peta, Lapor (Sonar), Detail, Pantau, Laporanku, Petugas
-  components/   Komponen UI (pengukur kedalaman, badge, foto, radar)
-  lib/          Klien Supabase, API, rumus kedalaman, peta, kompresi foto
+  components/   Komponen UI (pengukur kedalaman, badge, foto, radar, tebak dari foto, kabar status)
+  lib/          Klien Supabase, API, rumus kedalaman, peta, kompresi foto, AI (worker + vektor teks)
+scripts/
+  ai-teks.mjs   Menghitung vektor teks kategori untuk AI (sekali saja)
 supabase/
   setup.sql     Skema, RLS, fungsi, storage, realtime
   seed.sql      Data simulasi demo (Tembalang, Semarang)

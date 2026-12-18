@@ -18,4 +18,7 @@ const siteUrl = () => ({
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), siteUrl()],
+  // ONNX Runtime Web (AI "Tebak dari foto") memuat berkas .wasm-nya sendiri: jangan di-prebundle saat dev.
+  optimizeDeps: { exclude: ['onnxruntime-web'] },
+  worker: { format: 'es' },
 })

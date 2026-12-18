@@ -18,6 +18,7 @@ import { CodeChip, ZoneBadge } from '../components/badges.jsx'
 import DepthMeter from '../components/DepthMeter.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
 import ShareActions from '../components/ShareActions.jsx'
+import PhotoGuess from '../components/PhotoGuess.jsx'
 
 const MIN_SCAN_MS = 1400 // animasi sonar minimal terlihat sekian lama
 const PULSE_MS = 1400
@@ -27,6 +28,8 @@ export default function ReportPage() {
   const [accuracy, setAccuracy] = useState(null)
   const [geo, setGeo] = useState('idle') // idle | locating | ok | denied
   const [category, setCategory] = useState(null)
+  const [aiPick, setAiPick] = useState(null) // kategori yang dipilih lewat "Tebak dari foto"
+  const [photo, setPhoto] = useState(null) // dipakai bersama oleh tebakan AI dan formulir
   const [scan, setScan] = useState({ state: 'idle', results: [], error: null })
   const [phase, setPhase] = useState('setup') // setup | decide | form | supported | done
   const [supported, setSupported] = useState(null)
@@ -99,8 +102,15 @@ export default function ReportPage() {
     setAccuracy(null)
   }
 
+  function chooseCategory(id, byAi = false) {
+    setCategory(id)
+    setAiPick(byAi ? id : null)
+  }
+
   function reset() {
     setCategory(null)
+    setAiPick(null)
+    setPhoto(null)
     setScan({ state: 'idle', results: [], error: null })
     setPhase('setup')
     setSupported(null)
@@ -204,22 +214,42 @@ export default function ReportPage() {
             <h2 data-reveal="title" style={{ '--d': '250ms' }} className="text-[26px] leading-tight font-bold">
               Apa yang rusak?
             </h2>
+            <div data-reveal="up" style={{ '--d': '300ms' }}>
+              <PhotoGuess photo={photo} onPhoto={setPhoto} onCategory={chooseCategory} />
+            </div>
+            {!photo && (
+              <p data-reveal="up" style={{ '--d': '330ms' }} className="mt-4 text-[14px] text-ink-2">
+                Atau pilih sendiri:
+              </p>
+            )}
             {/* Tombol dibungkus div: transisi warna tombol tidak boleh menimpa transisi kemunculan */}
             <div data-reveal="list" style={{ '--d': '350ms' }} className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
               {CATEGORIES.map((c) => {
                 const active = category === c.id
+                const byAi = active && aiPick === c.id
                 return (
                   <div key={c.id}>
                     <button
                       type="button"
-                      onClick={() => setCategory(c.id)}
+                      onClick={() => chooseCategory(c.id)}
                       aria-pressed={active}
-                      className={`flex size-full min-h-12 items-center gap-2.5 rounded-md border px-3 py-2.5 text-left text-[15px] font-medium transition-colors ${
+                      className={`relative flex size-full min-h-12 items-center gap-2.5 rounded-md border px-3 py-2.5 text-left text-[15px] font-medium transition-colors ${
                         active ? 'border-ink bg-ink text-deep-900' : 'border-line bg-deep-850 hover:border-ink/50'
                       }`}
                     >
                       <CategoryIcon id={c.id} className={`size-5 shrink-0 ${active ? 'text-sonar-400' : 'text-ink'}`} />
                       <span className="leading-tight">{c.short}</span>
+                      {byAi && (
+                        <>
+                          <span className="tile-ping" aria-hidden="true" />
+                          <span
+                            className="ml-auto rounded-[3px] bg-sonar-400 px-1 py-0.5 text-[11px] leading-none font-bold text-abyss-950"
+                            title="Dipilih dari tebakan AI"
+                          >
+                            AI
+                          </span>
+                        </>
+                      )}
                     </button>
                   </div>
                 )
@@ -246,6 +276,8 @@ export default function ReportPage() {
               <ReportForm
                 pin={pin}
                 category={category}
+                photo={photo}
+                onPhoto={setPhoto}
                 firstHere={scan.results.length === 0}
                 onDone={(res) => {
                   setDone(res)
@@ -440,8 +472,7 @@ function DecidePanel({ results, category, onSupported, onContinue }) {
 
 /* ---------- Panel: formulir foto & keterangan ---------- */
 
-function ReportForm({ pin, category, firstHere, onDone }) {
-  const [photo, setPhoto] = useState(null)
+function ReportForm({ pin, category, photo, onPhoto, firstHere, onDone }) {
   const [description, setDescription] = useState('')
   const [busy, setBusy] = useState(false)
   const [stage, setStage] = useState('')
@@ -477,7 +508,7 @@ function ReportForm({ pin, category, firstHere, onDone }) {
         </p>
       )}
       <form onSubmit={submit} className="space-y-4">
-        <PhotoField file={photo} onChange={setPhoto} />
+        <PhotoField file={photo} onChange={onPhoto} />
         <label className="block">
           <span className="text-[15px] font-semibold">
             Keterangan <span className="font-normal text-ink-2">(opsional)</span>

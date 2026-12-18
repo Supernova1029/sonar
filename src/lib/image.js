@@ -5,7 +5,7 @@
 //   karena gambar digambar ulang lewat canvas.
 
 export async function compressPhoto(file) {
-  const img = await decode(file)
+  const img = await decodeImage(file)
   try {
     const full = await render(img, 1280, 0.8)
     const thumb = await render(img, 400, 0.72)
@@ -34,7 +34,7 @@ function toBlob(canvas, type, quality) {
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality))
 }
 
-async function decode(file) {
+export async function decodeImage(file) {
   if (!file?.type?.startsWith('image/')) throw new Error('File yang dipilih bukan gambar.')
   if (typeof createImageBitmap === 'function') {
     try {
