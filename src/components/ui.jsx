@@ -76,11 +76,12 @@ export function ErrorNote({ error, onRetry, className = '' }) {
   )
 }
 
-export function EmptyState({ title, text, action, icon: Icon }) {
+// headingAs: elemen judul. Bawaan p (di dalam daftar); halaman yang isinya hanya EmptyState memakai h1.
+export function EmptyState({ title, text, action, icon: Icon, headingAs: Title = 'p' }) {
   return (
     <div className="rise-in flex flex-col items-center px-6 py-14 text-center">
       {Icon && <Icon className="mb-3 size-8 text-ink-2" aria-hidden="true" />}
-      <p className="font-display text-[22px] leading-tight font-bold">{title}</p>
+      <Title className="font-display text-[22px] leading-tight font-bold">{title}</Title>
       {text && <p className="mt-1.5 max-w-sm text-[15px] text-ink-2">{text}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
