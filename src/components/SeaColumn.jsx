@@ -346,7 +346,7 @@ export default function SeaColumn({ reports, loading }) {
               <div className="pointer-events-none absolute inset-x-0 z-[5]" style={{ top: probe.y }} aria-hidden="true">
                 <div className="border-t border-dashed opacity-60" style={{ borderColor: probeZone.ink }} />
                 <span
-                  className="absolute -translate-y-[calc(100%+5px)] rounded-[3px] bg-white px-1.5 py-0.5 font-display text-[15px] leading-tight font-semibold whitespace-nowrap text-ink tabular-nums shadow-sm"
+                  className="absolute -translate-y-[calc(100%+5px)] rounded-[3px] bg-deep-900 px-1.5 py-0.5 font-display text-[15px] leading-tight font-semibold whitespace-nowrap text-ink tabular-nums shadow-sm"
                   style={{ left: Math.min(probe.x + 12, probe.w - 96) }}
                 >
                   {formatDepth(Math.round(probe.depth / 10) * 10)}
@@ -435,7 +435,7 @@ export default function SeaColumn({ reports, loading }) {
             {/* Saat waktu diputar maju, air dangkal kosong: angkanya ditaruh di sana agar tidak menutupi pelampung */}
             {days > 0 && (
               <div
-                className="pointer-events-none absolute inset-x-0 top-3 z-20 text-center text-ink md:top-6"
+                className="pointer-events-none absolute inset-x-0 top-3 z-20 text-center text-abyss-950 md:top-6"
                 style={{ paddingLeft: `${gutter / 2}%` }}
               >
                 <p className="font-display text-[32px] leading-none font-bold tabular-nums md:text-[44px]">+{days} hari</p>
@@ -449,7 +449,7 @@ export default function SeaColumn({ reports, loading }) {
             )}
             {pin && days === 0 && phase === 'live' && (
               <div
-                className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center text-ink md:top-7"
+                className="pointer-events-none absolute inset-x-0 top-4 z-20 flex justify-center text-abyss-950 md:top-7"
                 style={{ paddingLeft: `${gutter / 2}%` }}
               >
                 <p className="rise-in flex items-center gap-1.5 text-[14px] font-semibold md:text-[16px]">
@@ -498,7 +498,7 @@ function TimeControl({ ahead, playing, onPlay, onChange }) {
         type="button"
         onClick={onPlay}
         aria-label={playing ? 'Jeda' : `Putar ${AHEAD_MAX} hari ke depan`}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-ink text-white transition hover:bg-abyss-800 active:translate-y-px"
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-ink text-deep-900 transition hover:bg-white active:translate-y-px"
       >
         {playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4 translate-x-px" aria-hidden="true" />}
       </button>
@@ -543,7 +543,7 @@ function Tip({ report: r, depth, ahead, x }) {
   const side = x > 62 ? 'right-[calc(100%+10px)]' : 'left-[calc(100%+10px)]'
   return (
     <span
-      className={`pointer-events-none absolute top-1/2 ${side} w-max max-w-[260px] -translate-y-1/2 rounded-[4px] bg-white px-2.5 py-1.5 text-left text-[13px] leading-snug text-ink shadow-lg`}
+      className={`pointer-events-none absolute top-1/2 ${side} w-max max-w-[260px] -translate-y-1/2 rounded-[4px] bg-deep-850 ring-1 ring-line px-2.5 py-1.5 text-left text-[13px] leading-snug text-ink shadow-lg`}
     >
       <span className="block font-semibold">{r.category_label}</span>
       <span className="block text-ink-2">

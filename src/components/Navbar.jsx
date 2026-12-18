@@ -11,7 +11,7 @@ const LINKS = [
 export default function Navbar() {
   return (
     <>
-      <header className="sticky top-0 z-[1100] border-b border-line bg-white">
+      <header className="sticky top-0 z-[1100] border-b border-line bg-deep-900/85 backdrop-blur-md">
         <div className="mx-auto flex h-14 max-w-[1240px] items-stretch gap-8 px-4 md:px-6">
           <Link to="/" className="flex items-center gap-2" aria-label="Sonar, ke beranda">
             <Logo className="size-8" />
@@ -41,7 +41,7 @@ export default function Navbar() {
             </NavLink>
             <Link
               to="/lapor"
-              className="hidden h-10 items-center gap-1.5 rounded-md bg-sonar-400 px-4 text-[15px] font-semibold text-ink transition-colors hover:bg-sonar-500 md:inline-flex"
+              className="hidden h-10 items-center gap-1.5 rounded-md bg-sonar-400 px-4 text-[15px] font-semibold text-abyss-950 transition-colors hover:bg-sonar-500 md:inline-flex"
             >
               <Plus className="size-4" aria-hidden="true" />
               Laporkan kerusakan
@@ -52,14 +52,14 @@ export default function Navbar() {
 
       {/* Navigasi bawah untuk HP: warga melapor dari lapangan */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-[1100] grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-[1100] grid grid-cols-5 border-t border-line bg-deep-900/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] md:hidden"
         aria-label="Navigasi"
       >
         <BottomLink to="/" icon={House} label="Beranda" end />
         <BottomLink to="/peta" icon={MapIcon} label="Peta" />
         <NavLink
           to="/lapor"
-          className="m-1.5 flex flex-col items-center justify-center gap-0.5 rounded-md bg-sonar-400 text-ink"
+          className="m-1.5 flex flex-col items-center justify-center gap-0.5 rounded-md bg-sonar-400 text-abyss-950"
           aria-label="Laporkan kerusakan"
         >
           <Plus className="size-6" strokeWidth={2.5} aria-hidden="true" />

@@ -62,7 +62,7 @@ export function ZoneLegend({ className = '' }) {
   const [open, setOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches)
   return (
     <div
-      className={`rounded-md border border-ink/15 bg-white p-3 text-[13px] ${className}`}
+      className={`rounded-md border border-line bg-deep-850/95 p-3 text-[13px] ${className}`}
       aria-label="Legenda zona kedalaman"
     >
       <button

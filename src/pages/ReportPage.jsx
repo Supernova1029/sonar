@@ -150,7 +150,7 @@ export default function ReportPage() {
                   <Circle
                     center={[pin.lat, pin.lng]}
                     radius={SCAN_RADIUS}
-                    pathOptions={{ color: '#0b1820', weight: 1.5, opacity: 0.6, dashArray: '5 6', fillColor: '#ff5a1f', fillOpacity: 0.07 }}
+                    pathOptions={{ color: '#e6eff5', weight: 1.5, opacity: 0.6, dashArray: '5 6', fillColor: '#6fbbdc', fillOpacity: 0.1 }}
                   />
                   <SonarPulse center={pin} active={scan.state === 'scanning'} />
                   <Marker
@@ -199,7 +199,7 @@ export default function ReportPage() {
                     onClick={() => setCategory(c.id)}
                     aria-pressed={active}
                     className={`flex min-h-12 items-center gap-2.5 rounded-md border px-3 py-2.5 text-left text-[15px] font-medium transition-colors ${
-                      active ? 'border-ink bg-ink text-white' : 'border-line bg-white hover:border-ink/50'
+                      active ? 'border-ink bg-ink text-deep-900' : 'border-line bg-deep-850 hover:border-ink/50'
                     }`}
                   >
                     <CategoryIcon id={c.id} className={`size-5 shrink-0 ${active ? 'text-sonar-400' : 'text-ink'}`} />
@@ -244,7 +244,7 @@ export default function ReportPage() {
             </p>
           )}
           {scan.state === 'scanning' && (
-            <p className="flex items-center gap-3 rounded-md bg-ink p-4 text-[15px] text-white">
+            <p className="flex items-center gap-3 rounded-md border border-line bg-deep-800 p-4 text-[15px] text-ink">
               <Radar className="size-5 animate-spin text-sonar-400 [animation-duration:2s]" aria-hidden="true" />
               Sonar memindai laporan dalam radius {SCAN_RADIUS} m…
             </p>
@@ -310,7 +310,7 @@ function MapStatus({ pin, geo, accuracy, scan }) {
   else if (accuracy && accuracy > 40) text = `Akurasi GPS ±${Math.round(accuracy)} m — geser pin bila kurang tepat.`
   if (!text) return null
   return (
-    <span key={text} className="rise-in inline-flex items-center gap-2 rounded-[4px] bg-ink/90 px-2.5 py-1.5 text-[14px] font-medium text-white">
+    <span key={text} className="rise-in inline-flex items-center gap-2 rounded-[4px] bg-deep-950/90 px-2.5 py-1.5 text-[14px] font-medium text-white">
       {scan.state === 'scanning' && <span className="size-2 animate-pulse rounded-full bg-sonar-400" aria-hidden="true" />}
       {text}
     </span>
@@ -367,7 +367,7 @@ function DecidePanel({ results, category, onSupported, onContinue }) {
                   <p className="font-display text-[20px] leading-tight font-semibold tabular-nums">{formatDistance(r.distance_m)}</p>
                   <p className="text-[16px] font-semibold">{r.category_label}</p>
                   {r.category === category && (
-                    <span className="rounded-[3px] bg-sonar-200 px-1.5 text-[12px] font-semibold text-ink">kategori sama</span>
+                    <span className="rounded-[3px] bg-sonar-200 px-1.5 text-[12px] font-semibold text-abyss-950">kategori sama</span>
                   )}
                 </div>
                 <p className="mt-0.5 line-clamp-2 text-[14px] text-ink-2">{r.description || 'Tanpa keterangan'}</p>
@@ -454,7 +454,7 @@ function ReportForm({ pin, category, firstHere, onDone }) {
   return (
     <section className="rounded-lg border border-line p-4 md:p-5">
       {firstHere && (
-        <p className="mb-5 flex gap-2 rounded-md bg-[#eaf6ec] p-3 text-[15px] text-ink">
+        <p className="mb-5 flex gap-2 rounded-md bg-st-good/15 p-3 text-[15px] text-ink">
           <CircleCheck className="mt-0.5 size-4 shrink-0 text-st-good" aria-hidden="true" />
           Sonar tidak menemukan laporan serupa dalam {SCAN_RADIUS} m. Kamu yang pertama melapor di titik ini.
         </p>
@@ -508,14 +508,14 @@ function PhotoField({ file, onChange }) {
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="absolute top-2 right-2 rounded-[4px] bg-ink/80 p-1.5 text-white hover:bg-ink"
+            className="absolute top-2 right-2 rounded-[4px] bg-deep-950/80 p-1.5 text-white hover:bg-deep-950"
             aria-label="Hapus foto"
           >
             <X className="size-4" aria-hidden="true" />
           </button>
         </div>
       ) : (
-        <label className="mt-2 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-ink/25 bg-white px-4 py-8 text-center text-[15px] text-ink-2 transition-colors hover:border-ink">
+        <label className="mt-2 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed border-ink/25 bg-deep-850 px-4 py-8 text-center text-[15px] text-ink-2 transition-colors hover:border-ink">
           <Camera className="size-7 text-ink" aria-hidden="true" />
           <span>
             <b className="text-ink">Ambil atau pilih foto</b>
@@ -559,7 +559,7 @@ function SupportedPanel({ report, onAgain }) {
           <p className="mt-1 font-display text-[52px] leading-none font-bold tabular-nums">{formatDepth(shown)}</p>
           {delta >= 1 && (
             <p
-              className="pop-in mt-3 inline-flex items-baseline gap-1.5 rounded-[4px] bg-sonar-400 px-2 py-1 text-ink"
+              className="pop-in mt-3 inline-flex items-baseline gap-1.5 rounded-[4px] bg-sonar-400 px-2 py-1 text-abyss-950"
               style={{ '--d': '1100ms' }}
             >
               <span className="font-display text-[20px] leading-none font-bold tabular-nums">+{nf.format(Math.round(delta))} m</span>

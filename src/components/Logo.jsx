@@ -1,6 +1,7 @@
 // Pelampung oranye yang memancarkan gelombang sonar ke bawah, ke dalam air.
-export default function Logo({ className = '', light = false }) {
-  const stroke = light ? '#ffffff' : '#0b1820'
+// Situs berlatar laut dalam, jadi gelombangnya terang; light={false} untuk latar terang.
+export default function Logo({ className = '', light = true }) {
+  const stroke = light ? '#e6eff5' : '#0b1820'
   return (
     <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
       <circle cx="16" cy="8" r="4.2" fill="#ff5a1f" />

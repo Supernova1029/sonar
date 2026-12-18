@@ -67,7 +67,7 @@ function LoginForm({ notOfficer }) {
         <p className="mt-2 text-[17px] text-ink-2">Untuk petugas yang memperbarui status penanganan laporan warga.</p>
 
         {notOfficer && (
-          <div className="mt-5 rounded-md bg-[#fff1c2] p-3 text-[15px] text-[#6b4a00]">
+          <div className="mt-5 rounded-md bg-st-warn/15 p-3 text-[15px] text-[#f3c55a]">
             Akun ini bukan akun petugas.{' '}
             <button type="button" className="font-semibold underline" onClick={() => officer.auth.signOut({ scope: 'local' })}>
               Keluar
@@ -178,7 +178,7 @@ function Dashboard({ email }) {
             aria-pressed={tab === t.id}
             onClick={() => setTab(t.id)}
             className={`h-9 rounded-[4px] px-3.5 text-[15px] font-semibold whitespace-nowrap transition-colors ${
-              tab === t.id ? 'bg-ink text-white' : 'text-ink-2 hover:text-ink'
+              tab === t.id ? 'bg-ink text-deep-900' : 'text-ink-2 hover:text-ink'
             }`}
           >
             {t.label} <span className="ml-1 tabular-nums opacity-70">{nf.format(counts[t.id] ?? 0)}</span>
@@ -237,7 +237,7 @@ function QueueRow({ report: r, onAction }) {
               {1 + r.support_count}
             </span>
             <span>{r.status === 'selesai' ? `selesai dalam ${formatDays(r.days_open)}` : `masuk ${timeAgo(r.created_at)}`}</span>
-            {r.reopen_count > 0 && <span className="font-semibold text-[#a8481a]">dibuka kembali ×{r.reopen_count}</span>}
+            {r.reopen_count > 0 && <span className="font-semibold text-sonar-300">dibuka kembali ×{r.reopen_count}</span>}
           </div>
         </div>
       </div>
@@ -305,12 +305,12 @@ function ActionModal({ report, status, onClose, onDone }) {
 
   return (
     <div
-      className="fixed inset-0 z-[2000] flex items-end justify-center bg-ink/60 sm:items-center sm:p-4"
+      className="fixed inset-0 z-[2000] flex items-end justify-center bg-deep-950/75 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="action-title"
     >
-      <form onSubmit={submit} className="w-full max-w-lg rounded-t-lg bg-white p-5 sm:rounded-lg md:p-6">
+      <form onSubmit={submit} className="w-full max-w-lg rounded-t-lg bg-deep-850 p-5 sm:rounded-lg md:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="action-title" className="text-[30px] leading-tight font-bold">
@@ -336,14 +336,14 @@ function ActionModal({ report, status, onClose, onDone }) {
                 <button
                   type="button"
                   onClick={() => setPhoto(null)}
-                  className="absolute top-2 right-2 rounded-[4px] bg-ink/80 p-1.5 text-white"
+                  className="absolute top-2 right-2 rounded-[4px] bg-deep-950/80 p-1.5 text-white"
                   aria-label="Hapus foto"
                 >
                   <X className="size-4" aria-hidden="true" />
                 </button>
               </div>
             ) : (
-              <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-ink/25 bg-white px-4 py-6 text-[15px] text-ink-2 hover:border-ink">
+              <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-md border-2 border-dashed border-ink/25 bg-deep-850 px-4 py-6 text-[15px] text-ink-2 hover:border-ink">
                 <Camera className="size-5 text-ink" aria-hidden="true" />
                 Ambil atau pilih foto sesudah perbaikan
                 <input type="file" accept="image/*" className="sr-only" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />

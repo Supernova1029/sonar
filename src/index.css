@@ -17,11 +17,17 @@
   --color-sonar-400: #ff5a1f;
   --color-sonar-500: #f04a10;
   --color-sonar-700: #b33a0c;
-  --color-foam: #f2f4f5;
-  --color-ink: #0b1820;
-  --color-ink-2: #56636b;
-  --color-line: #e3e6e8;
-  --color-danger: #b4321f;
+  /* Seluruh situs berada di laut dalam: latar biru-hitam, tinta terang. Angka kecil = makin dalam. */
+  --color-deep-950: #020911;
+  --color-deep-900: #051423;
+  --color-deep-850: #081c2f;
+  --color-deep-800: #0c253b;
+  --color-deep-700: #133250;
+  --color-foam: #0c253b;
+  --color-ink: #e6eff5;
+  --color-ink-2: #93a8b9;
+  --color-line: #18344c;
+  --color-danger: #ff7a66;
 
   /* Zona kedalaman: satu hue biru laut, terang → gelap (ramp berurutan, sudah divalidasi) */
   --color-zone-cahaya: #6fbbdc;
@@ -61,7 +67,9 @@
 
 @layer base {
   html { -webkit-tap-highlight-color: transparent; }
-  body { @apply bg-white font-sans text-ink antialiased; font-size: 16px; }
+  html { color-scheme: dark; background: var(--color-deep-900); }
+  body { @apply bg-deep-900 font-sans text-ink antialiased; font-size: 16px; }
+  ::selection { background: var(--color-sonar-400); color: var(--color-abyss-950); }
   h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0; }
   :focus-visible { outline: 2px solid var(--color-ink); outline-offset: 2px; }
 }
@@ -132,6 +140,34 @@
   .svg-pop { transform-box: fill-box; transform-origin: center; animation: pop-in 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
   .svg-ping { transform-box: fill-box; transform-origin: center; animation: sonar-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
 
+  /* Cahaya matahari yang menembus permukaan: berkas samar yang bergoyang pelan, memudar ke bawah */
+  .sun-rays {
+    position: absolute; inset: 0 0 auto 0; height: min(120vh, 1100px); overflow: hidden;
+    -webkit-mask-image: linear-gradient(to bottom, #000, rgb(0 0 0 / 0.55) 45%, transparent);
+    mask-image: linear-gradient(to bottom, #000, rgb(0 0 0 / 0.55) 45%, transparent);
+    transition: opacity 0.3s linear;
+  }
+  .sun-rays::before, .sun-rays::after {
+    content: ""; position: absolute; top: -8%; left: -25%; right: -25%; height: 116%;
+    transform-origin: 50% 0; filter: blur(10px);
+    animation: rays-sway 17s ease-in-out infinite alternate;
+  }
+  .sun-rays::before {
+    background:
+      linear-gradient(100deg, transparent 10%, rgb(150 210 245 / 0.13) 13%, transparent 17%),
+      linear-gradient(98deg, transparent 30%, rgb(150 210 245 / 0.08) 33%, rgb(150 210 245 / 0.08) 37%, transparent 41%),
+      linear-gradient(102deg, transparent 52%, rgb(150 210 245 / 0.14) 55%, transparent 58%),
+      linear-gradient(99deg, transparent 70%, rgb(150 210 245 / 0.07) 73%, rgb(150 210 245 / 0.07) 77%, transparent 81%);
+  }
+  .sun-rays::after {
+    animation-duration: 23s; animation-direction: alternate-reverse;
+    background:
+      linear-gradient(80deg, transparent 20%, rgb(150 210 245 / 0.07) 23%, transparent 27%),
+      linear-gradient(83deg, transparent 43%, rgb(150 210 245 / 0.09) 46%, transparent 49%),
+      linear-gradient(78deg, transparent 84%, rgb(150 210 245 / 0.1) 87%, transparent 91%);
+  }
+  @keyframes rays-sway { from { transform: skewX(-6deg); } to { transform: skewX(6deg); } }
+
   /* Titik di akhir judul beranda adalah pelampung yang mengapung */
   .title-buoy {
     display: inline-block; width: 0.19em; height: 0.19em; margin-left: 0.05em;
@@ -143,7 +179,7 @@
   .sonar-range {
     -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 28px;
     background: transparent; cursor: pointer;
-    --fill: 0%; --track: rgb(11 24 32 / 0.16); --on: var(--color-ink);
+    --fill: 0%; --track: rgb(255 255 255 / 0.2); --on: var(--color-ink);
   }
   .sonar-range::-webkit-slider-runnable-track {
     height: 4px; border-radius: 4px;
@@ -154,7 +190,7 @@
   .sonar-range::-webkit-slider-thumb {
     -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 9999px;
     background: var(--color-sonar-400); border: 3px solid #fff;
-    box-shadow: 0 0 0 1px rgb(11 24 32 / 0.25), 0 1px 4px rgb(11 24 32 / 0.3);
+    box-shadow: 0 0 0 1px rgb(2 9 17 / 0.4), 0 1px 4px rgb(2 9 17 / 0.5);
     transition: transform 0.15s;
   }
   .sonar-range::-moz-range-thumb {
@@ -164,20 +200,26 @@
   .sonar-range:hover::-webkit-slider-thumb,
   .sonar-range:active::-webkit-slider-thumb { transform: scale(1.15); }
   .sonar-range:focus-visible { outline: none; }
-  .sonar-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-ink); }
-  .sonar-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-ink); }
+  .sonar-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--color-deep-900), 0 0 0 4px var(--color-ink); }
+  .sonar-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px var(--color-deep-900), 0 0 0 4px var(--color-ink); }
   .sonar-range--dark { --track: rgb(255 255 255 / 0.22); --on: #fff; }
   .sonar-range--dark:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--color-zone-abisal), 0 0 0 4px #fff; }
 }
 
 /* ---------- Peta (Leaflet) ---------- */
-.leaflet-container { font-family: inherit; background: #e9eef2; }
+.leaflet-container { font-family: inherit; background: #0a1d30; }
+.leaflet-bar a, .leaflet-bar a:hover { background: var(--color-deep-850); color: var(--color-ink); border-color: var(--color-line); }
+.leaflet-bar a.leaflet-disabled { background: var(--color-deep-900); color: var(--color-ink-2); }
+.leaflet-container .leaflet-control-attribution { background: rgb(5 20 35 / 0.75); color: var(--color-ink-2); }
+.leaflet-container .leaflet-control-attribution a { color: var(--color-ink); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--color-deep-800); color: var(--color-ink); }
+.leaflet-container a.leaflet-popup-close-button { color: var(--color-ink-2); }
 /* Basemap OSM diredam (abu-abu terang) agar warna zona kedalaman yang membawa informasi. */
-.sonar-tiles { filter: grayscale(0.9) brightness(1.06) contrast(0.88); }
+.sonar-tiles { filter: invert(1) hue-rotate(190deg) saturate(0.3) brightness(0.95); opacity: 0.78; }
 .leaflet-popup-content-wrapper { border-radius: 6px; box-shadow: 0 6px 20px rgb(5 13 19 / 0.22); }
 .leaflet-popup-content { margin: 12px; font-size: 13px; line-height: 1.4; }
 .leaflet-tooltip.sonar-distance {
-  background: var(--color-abyss-900); color: #fff; border: 0; border-radius: 3px;
+  background: var(--color-ink); color: var(--color-abyss-950); border: 0; border-radius: 3px;
   padding: 1px 6px; font-family: var(--font-display); font-size: 13px; font-weight: 600; box-shadow: none;
 }
 .leaflet-tooltip.sonar-distance::before { display: none; }

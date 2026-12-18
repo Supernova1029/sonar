@@ -190,7 +190,7 @@ function DepthPanel({ report: r, boostFrom = null }) {
       <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-2">
         <p className="font-display text-[64px] leading-none font-bold tabular-nums">{formatDepth(shown)}</p>
         {boost >= 1 && (
-          <p className="pop-in mb-1.5 inline-flex items-baseline gap-1.5 rounded-[4px] bg-sonar-400 px-2 py-1 text-ink">
+          <p className="pop-in mb-1.5 inline-flex items-baseline gap-1.5 rounded-[4px] bg-sonar-400 px-2 py-1 text-abyss-950">
             <span className="font-display text-[22px] leading-none font-bold tabular-nums">+{nf.format(Math.round(boost))} m</span>
             <span className="text-[14px] font-semibold">dari dukunganmu</span>
           </p>
@@ -284,14 +284,14 @@ function Timeline({ events }) {
 
 function BeforeAfter({ report: r }) {
   return (
-    <div className="grid grid-cols-2 gap-[3px] bg-white">
+    <div className="grid grid-cols-2 gap-[3px] bg-deep-900">
       {[
         { label: 'Sebelum', path: r.photo_path },
         { label: 'Sesudah', path: r.proof_path },
       ].map((p) => (
         <figure key={p.label} className="relative">
           <ReportPhoto path={p.path} category={r.category} alt={`Foto ${p.label.toLowerCase()} penanganan`} className="aspect-[4/3] w-full" large />
-          <figcaption className="absolute top-2 left-2 rounded-[3px] bg-ink/85 px-1.5 py-0.5 text-[13px] font-semibold text-white">
+          <figcaption className="absolute top-2 left-2 rounded-[3px] bg-deep-950/85 px-1.5 py-0.5 text-[13px] font-semibold text-white">
             {p.label}
           </figcaption>
         </figure>
@@ -376,7 +376,7 @@ function MiniMap({ report: r }) {
       <Circle
         center={[r.lat, r.lng]}
         radius={SCAN_RADIUS}
-        pathOptions={{ color: '#0b1820', weight: 1, opacity: 0.5, dashArray: '5 6', fillColor: '#ff5a1f', fillOpacity: 0.06 }}
+        pathOptions={{ color: '#e6eff5', weight: 1, opacity: 0.55, dashArray: '5 6', fillColor: '#6fbbdc', fillOpacity: 0.1 }}
       />
       <Marker position={[r.lat, r.lng]} icon={pinIcon(r.depth_m, r.status, true)} />
     </MapContainer>

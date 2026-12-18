@@ -87,10 +87,10 @@ export default function DepthLab({ deepest }) {
                 role="radio"
                 aria-checked={on}
                 onClick={() => set({ w: o.w })}
-                className={`rounded-[4px] px-2 py-2 text-left transition active:translate-y-px ${on ? 'bg-white text-ink' : 'text-white hover:bg-white/10'}`}
+                className={`rounded-[4px] px-2 py-2 text-left transition active:translate-y-px ${on ? 'bg-ink text-deep-900' : 'text-white hover:bg-white/10'}`}
               >
                 <span className="block font-display text-[21px] leading-none font-semibold">{o.label}</span>
-                <span className={`mt-1 block text-[13px] leading-tight ${on ? 'text-ink-2' : 'text-white/70'}`}>{o.sub}</span>
+                <span className={`mt-1 block text-[13px] leading-tight ${on ? 'text-deep-900/70' : 'text-white/70'}`}>{o.sub}</span>
               </button>
             )
           })}
@@ -108,7 +108,7 @@ export default function DepthLab({ deepest }) {
               onClick={() => set({ ...p, preset: p.id })}
               aria-pressed={preset === p.id}
               className={`rounded-md border px-3 py-1.5 text-[14px] font-semibold transition active:translate-y-px ${
-                preset === p.id ? 'border-white bg-white text-ink' : 'border-white/30 hover:border-white'
+                preset === p.id ? 'border-ink bg-ink text-deep-900' : 'border-white/30 hover:border-white'
               }`}
             >
               {p.label}

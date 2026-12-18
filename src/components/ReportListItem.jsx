@@ -21,7 +21,7 @@ export default function ReportListItem({ report: r, active = false, onSelect }) 
     )
 
   return (
-    <div className={`flex gap-3 px-4 py-3 transition-colors ${active ? 'bg-sonar-200/45' : 'hover:bg-foam'}`}>
+    <div className={`flex gap-3 px-4 py-3 transition-colors ${active ? 'bg-sonar-400/12' : 'hover:bg-foam'}`}>
       {hit(
         'shrink-0',
         <ReportPhoto path={r.thumb_path || r.photo_path} category={r.category} className="size-16 rounded-md" />,
@@ -47,7 +47,7 @@ export default function ReportListItem({ report: r, active = false, onSelect }) 
       </div>
       <Link
         to={href}
-        className="self-center rounded-md p-1.5 text-ink-2 hover:bg-white hover:text-ink"
+        className="self-center rounded-md p-1.5 text-ink-2 hover:bg-deep-700 hover:text-ink"
         aria-label={`Buka detail laporan ${r.code}`}
       >
         <ChevronRight className="size-5" aria-hidden="true" />

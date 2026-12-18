@@ -10,7 +10,7 @@ import { CountUp, ErrorNote, SonarLoader } from '../components/ui.jsx'
 import { SimTag } from '../components/badges.jsx'
 
 // Satu seri → satu warna netral. Biru laut dipakai khusus untuk kedalaman.
-const BAR_COLOR = '#24394a'
+const BAR_COLOR = '#a9bccb'
 
 function mean(xs) {
   return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null
@@ -251,7 +251,7 @@ function CategoryBars({ rows }) {
           </span>
           <span className="text-right font-display text-[18px] font-semibold tabular-nums">{formatDays(r.avg)}</span>
           {hover === r.id && (
-            <span className="pointer-events-none absolute -top-9 right-0 z-10 rounded-[4px] bg-ink px-2.5 py-1.5 text-[13px] text-white">
+            <span className="pointer-events-none absolute -top-9 right-0 z-10 rounded-[4px] bg-ink px-2.5 py-1.5 text-[13px] text-deep-900">
               {r.label}: rata-rata {formatDays(r.avg)} dari {nf.format(r.n)} laporan selesai
             </span>
           )}

@@ -70,7 +70,7 @@ export default function MapPage() {
         <ZoneLegend className="absolute bottom-6 left-3 z-[1000]" />
       </section>
 
-      <aside className="flex min-h-0 flex-col border-line bg-white md:order-1 md:w-[390px] md:border-r">
+      <aside className="flex min-h-0 flex-col border-line bg-deep-900 md:order-1 md:w-[390px] md:border-r">
         <div className="space-y-3 border-b border-line p-4">
           <div className="flex items-baseline justify-between gap-3">
             <h1 className="text-[28px] leading-tight font-bold">Laporan warga</h1>
@@ -84,7 +84,7 @@ export default function MapPage() {
                 aria-pressed={filter === f.id}
                 onClick={() => setFilter(f.id)}
                 className={`h-8 rounded-[4px] px-3 text-[14px] font-semibold transition-colors ${
-                  filter === f.id ? 'bg-ink text-white' : 'text-ink-2 hover:text-ink'
+                  filter === f.id ? 'bg-ink text-deep-900' : 'text-ink-2 hover:text-ink'
                 }`}
               >
                 {f.label}
@@ -146,7 +146,7 @@ function PopupCard({ report: r }) {
       </div>
       <Link
         to={`/laporan/${r.code}`}
-        className="mt-3 flex h-9 items-center justify-center rounded-md bg-ink text-[14px] font-semibold text-white! hover:bg-abyss-800"
+        className="mt-3 flex h-9 items-center justify-center rounded-md bg-ink text-[14px] font-semibold text-deep-900! hover:bg-white"
       >
         Lihat detail &amp; riwayat
       </Link>

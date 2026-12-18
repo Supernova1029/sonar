@@ -16,7 +16,7 @@ export function ZoneBadge({ depth, showDepth = true, className = '' }) {
 export function SimTag({ className = '' }) {
   return (
     <span
-      className={`inline-flex items-center rounded-[3px] bg-[#fff1c2] px-1.5 py-px text-[12px] font-semibold text-[#6b4a00] ${className}`}
+      className={`inline-flex items-center rounded-[3px] bg-st-warn/15 px-1.5 py-px text-[12px] font-semibold text-[#f3c55a] ${className}`}
       title="Data simulasi untuk keperluan demo"
     >
       Data simulasi
@@ -39,7 +39,7 @@ export function CodeChip({ code, size = 'sm', className = '' }) {
     <button
       type="button"
       onClick={copy}
-      className={`inline-flex items-center gap-1.5 rounded-[4px] bg-ink font-mono font-semibold text-white ${
+      className={`inline-flex items-center gap-1.5 rounded-[4px] bg-ink font-mono font-semibold text-deep-900 ${
         size === 'lg' ? 'px-3 py-2 text-[17px]' : 'px-2 py-1 text-xs'
       } ${className}`}
       aria-label={`Salin kode lacak ${code}`}

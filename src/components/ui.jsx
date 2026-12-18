@@ -9,18 +9,18 @@ const BASE =
   'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50'
 // primary = oranye pelampung dengan teks gelap (kontras 5,8:1), seperti rambu perbaikan jalan.
 const VARIANTS = {
-  primary: 'bg-sonar-400 text-ink hover:bg-sonar-500',
-  sonar: 'bg-sonar-400 text-ink hover:bg-sonar-500',
-  ink: 'bg-ink text-white hover:bg-abyss-800',
-  ghost: 'bg-white text-ink border border-ink/20 hover:border-ink/60',
-  danger: 'bg-white text-danger border border-danger/30 hover:border-danger',
+  primary: 'bg-sonar-400 text-abyss-950 hover:bg-sonar-500',
+  sonar: 'bg-sonar-400 text-abyss-950 hover:bg-sonar-500',
+  ink: 'bg-ink text-deep-900 hover:bg-white',
+  ghost: 'bg-transparent text-ink border border-ink/25 hover:border-ink/70 hover:bg-ink/5',
+  danger: 'bg-transparent text-danger border border-danger/40 hover:border-danger',
   dark: 'bg-transparent text-white border border-white/35 hover:border-white',
 }
 const SIZES = { sm: 'h-9 px-3 text-[15px]', md: 'h-11 px-4 text-base', lg: 'h-12 px-5 text-[17px]' }
 
 // Kolom isian: garis tepi tegas, teks 16px (iOS tidak memperbesar halaman saat fokus).
 export const inputClass =
-  'w-full rounded-md border border-ink/25 bg-white px-3 text-[16px] text-ink placeholder:text-ink-2/80 hover:border-ink/50 focus:border-ink'
+  'w-full rounded-md border border-ink/25 bg-deep-850 px-3 text-[16px] text-ink placeholder:text-ink-2/80 hover:border-ink/50 focus:border-ink'
 
 export function Button({ variant = 'primary', size = 'md', loading = false, className = '', to, children, ...props }) {
   const cls = `${BASE} ${VARIANTS[variant]} ${SIZES[size]} ${className}`
@@ -58,7 +58,7 @@ export function SonarLoader({ label = 'Memuat…' }) {
 
 export function ErrorNote({ error, onRetry, className = '' }) {
   return (
-    <div className={`flex items-start gap-3 rounded-md border border-danger/25 bg-[#fdf3f0] p-3 text-[15px] text-danger ${className}`} role="alert">
+    <div className={`flex items-start gap-3 rounded-md border border-danger/30 bg-danger/10 p-3 text-[15px] text-danger ${className}`} role="alert">
       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <div className="flex-1">
         <p>{errorMessage(error)}</p>
@@ -86,7 +86,7 @@ export function EmptyState({ title, text, action, icon: Icon }) {
 export function ConfigBanner() {
   if (isConfigured) return null
   return (
-    <div className="bg-[#fff1c2] px-4 py-2 text-center text-[13px] text-[#6b4a00]">
+    <div className="bg-st-warn/15 px-4 py-2 text-center text-[13px] text-[#f3c55a]">
       Supabase belum dikonfigurasi. Isi <code className="font-mono">VITE_SUPABASE_URL</code> dan{' '}
       <code className="font-mono">VITE_SUPABASE_ANON_KEY</code> di <code className="font-mono">.env.local</code>.
     </div>

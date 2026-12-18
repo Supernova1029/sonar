@@ -87,7 +87,7 @@ export default function Home() {
       </section>
 
       {/* Rumus kedalaman */}
-      <section className="bg-zone-abisal text-white">
+      <section className="text-white">
         <div className="mx-auto max-w-[1240px] px-4 py-16 md:px-6 md:py-24">
           <h2 data-reveal="title" className="max-w-3xl text-[38px] leading-[1.02] font-bold md:text-[50px]">
             Makin lama dibiarkan, makin dalam tenggelamnya.
@@ -155,7 +155,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="bg-ink text-white">
+      <footer className="bg-deep-950 text-white">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-8 gap-y-5 px-4 py-10 md:px-6">
           <div className="flex items-center gap-3">
             <Logo light className="size-9" />

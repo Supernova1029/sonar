@@ -100,7 +100,7 @@ export default function ScanDemo() {
 
   return (
     <figure ref={figRef} className="m-0">
-      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-[#e9edf0] select-none">
+      <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-[#0a2136] ring-1 ring-line select-none">
         <svg
           ref={svgRef}
           viewBox={`0 0 ${W} ${H}`}
@@ -113,23 +113,23 @@ export default function ScanDemo() {
           aria-label="Simulasi deteksi Sonar"
         >
           {/* Peta tiruan: taman, jalan besar, dan gang */}
-          <rect x="34" y="268" width="150" height="128" rx="8" fill="#dde3e7" />
-          <g stroke="#fff" strokeLinecap="round" fill="none">
+          <rect x="34" y="268" width="150" height="128" rx="8" fill="#0d2a40" />
+          <g stroke="#17405f" strokeLinecap="round" fill="none">
             <path d="M0 240 H560" strokeWidth="28" />
             <path d="M366 0 V420" strokeWidth="22" />
             <path d="M0 160 H366" strokeWidth="13" />
             <path d="M366 96 H560" strokeWidth="13" />
           </g>
-          <path d="M0 240 H560" stroke="#d3dade" strokeWidth="1.5" strokeDasharray="12 12" />
+          <path d="M0 240 H560" stroke="#2a5a80" strokeWidth="1.5" strokeDasharray="12 12" />
 
           {/* Radius pindai + gelombang sonar, ikut titik */}
           <g style={{ transform: `translate(${pin.x}px, ${pin.y}px)`, transition: glide }}>
-            <circle r={R} fill="#ff5a1f" fillOpacity=".07" stroke="#0b1820" strokeOpacity=".55" strokeDasharray="6 6" strokeWidth="1.5" />
+            <circle r={R} fill="#6fbbdc" fillOpacity=".1" stroke="#e6eff5" strokeOpacity=".5" strokeDasharray="6 6" strokeWidth="1.5" />
             {scanning && (
               <circle
                 r={Math.max(1, R * easeOut(ping))}
-                fill="#ff5a1f"
-                fillOpacity={0.1 * (1 - ping)}
+                fill="#6fbbdc"
+                fillOpacity={0.16 * (1 - ping)}
                 stroke="#ff5a1f"
                 strokeWidth="3"
                 strokeOpacity={1 - ping * 0.85}
@@ -141,17 +141,17 @@ export default function ScanDemo() {
             const hit = s.dist <= 100 && s.dist <= reach
             return hit ? (
               <g key={`${s.id}-on`} className="svg-pop">
-                <circle cx={s.x} cy={s.y} r={s.same ? 11 : 9} fill={ZONES[s.zone].color} stroke="#fff" strokeWidth="3" />
+                <circle cx={s.x} cy={s.y} r={s.same ? 11 : 9} fill={ZONES[s.zone].color} stroke="#e6eff5" strokeWidth="3" />
               </g>
             ) : (
-              <circle key={`${s.id}-off`} cx={s.x} cy={s.y} r="7" fill="#fff" stroke="#9aa5ab" strokeWidth="2.5" />
+              <circle key={`${s.id}-off`} cx={s.x} cy={s.y} r="7" fill="#0a2136" stroke="#5f84a3" strokeWidth="2.5" />
             )
           })}
 
           {/* Pin pelapor: bisa diseret, ketuk peta untuk memindahkan */}
           <g style={{ transform: `translate(${pin.x}px, ${pin.y}px)`, transition: glide }}>
             {!touched && <circle r="11" fill="none" stroke="#ff5a1f" strokeWidth="2.5" className="svg-ping" />}
-            {focused && <circle r="19" fill="none" stroke="#0b1820" strokeWidth="2" />}
+            {focused && <circle r="19" fill="none" stroke="#e6eff5" strokeWidth="2" />}
             <circle r="11" fill="#ff5a1f" stroke="#fff" strokeWidth="3.5" />
             <circle
               data-pin=""
@@ -198,7 +198,7 @@ export default function ScanDemo() {
         {found.map((s) => (
           <span
             key={s.id}
-            className="pop-in pointer-events-none absolute rounded-[3px] bg-ink px-1.5 font-display text-[13px] leading-[1.35] font-semibold text-white tabular-nums md:text-[14px]"
+            className="pop-in pointer-events-none absolute rounded-[3px] bg-ink px-1.5 font-display text-[13px] leading-[1.35] font-semibold text-deep-900 tabular-nums md:text-[14px]"
             style={{ ...pct(s.x, s.y), translate: '-50% calc(-100% - 13px)' }}
           >
             {Math.round(s.dist)} m
@@ -212,12 +212,12 @@ export default function ScanDemo() {
           Titik kerusakanmu
         </span>
         <span
-          className="pointer-events-none absolute rounded-[3px] bg-white/90 px-1 text-[12px] text-ink-2 transition-opacity duration-300"
+          className="pointer-events-none absolute rounded-[3px] bg-deep-900/85 px-1 text-[12px] text-ink-2 transition-opacity duration-300"
           style={{ ...pct(pin.x - R + 10, pin.y), translate: '0 -50%', opacity: touched ? 0 : 1 }}
         >
           radius 100 m
         </span>
-        <p className="pointer-events-none absolute top-2.5 left-2.5 max-w-[72%] rounded-[4px] bg-ink/90 px-2 py-1 text-[13px] leading-snug text-white">
+        <p className="pointer-events-none absolute top-2.5 left-2.5 max-w-[72%] rounded-[4px] bg-deep-950/90 px-2 py-1 text-[13px] leading-snug text-white">
           Misal kamu melaporkan jalan berlubang. Seret pin oranye atau ketuk peta.
         </p>
       </div>
@@ -240,7 +240,7 @@ export default function ScanDemo() {
                   <span className="min-w-0 flex-1 text-[15px] leading-tight">
                     <span className="font-semibold">{r.label}</span>{' '}
                     {r.same && (
-                      <span className="rounded-[3px] bg-sonar-200 px-1.5 text-[12px] font-semibold whitespace-nowrap">kategori sama</span>
+                      <span className="rounded-[3px] bg-sonar-200 text-abyss-950 px-1.5 text-[12px] font-semibold whitespace-nowrap">kategori sama</span>
                     )}
                     <span className="mt-0.5 block text-[13px] text-ink-2">{r.warga + (done ? 1 : 0)} warga</span>
                   </span>
@@ -254,7 +254,7 @@ export default function ScanDemo() {
                       <button
                         type="button"
                         onClick={() => setSupported((s) => new Set(s).add(r.id))}
-                        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-sonar-400 px-2.5 text-[14px] font-semibold text-ink transition hover:bg-sonar-500 active:translate-y-px"
+                        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md bg-sonar-400 px-2.5 text-[14px] font-semibold text-abyss-950 transition hover:bg-sonar-500 active:translate-y-px"
                       >
                         <ThumbsUp className="size-4" aria-hidden="true" />
                         Dukung
