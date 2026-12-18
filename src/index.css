@@ -69,6 +69,74 @@
 /* Label di atas garis diagram: diberi halo warna latar supaya garis tidak memotong huruf */
 .halo { text-shadow: 0 0 2px var(--color-foam), 0 0 4px var(--color-foam), 0 0 6px var(--color-foam); }
 
+/* Kelas buatan sendiri ada di layer components supaya utilitas Tailwind tetap bisa menimpanya. */
+@layer components {
+  /* ---------- Gerak (otomatis mati bila pengguna memilih "kurangi gerakan") ---------- */
+  @keyframes bob {
+    0%, 100% { transform: translateY(calc(var(--bob, 2px) * -1)); }
+    50% { transform: translateY(var(--bob, 2px)); }
+  }
+  .bob { animation: bob var(--bob-dur, 4s) ease-in-out var(--bob-delay, 0s) infinite; }
+
+  /* Riak permukaan: pola gelombang digeser satu periode lalu berulang tanpa sambungan */
+  @keyframes drift { to { transform: translateX(var(--period, 80px)); } }
+  .wave { animation: drift var(--dur, 8s) linear infinite; background-repeat: repeat-x; }
+
+  @keyframes rise-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  .rise-in { animation: rise-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+  .page-in { animation: rise-in 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+  @keyframes pop-in {
+    0% { transform: scale(0.5); opacity: 0; }
+    60% { transform: scale(1.12); opacity: 1; }
+    100% { transform: none; }
+  }
+  .pop-in { animation: pop-in 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+  /* Elemen SVG membesar dari titik tengahnya sendiri */
+  .svg-pop { transform-box: fill-box; transform-origin: center; animation: pop-in 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .svg-ping { transform-box: fill-box; transform-origin: center; animation: sonar-ping 1.8s cubic-bezier(0, 0, 0.2, 1) infinite; }
+
+  /* Titik di akhir judul beranda adalah pelampung yang mengapung */
+  .title-buoy {
+    display: inline-block; width: 0.19em; height: 0.19em; margin-left: 0.05em;
+    border-radius: 9999px; background: var(--color-sonar-400);
+    --bob: 0.03em; animation: bob 3.4s ease-in-out infinite;
+  }
+
+  /* Penggeser bergaya Sonar: jejak tipis, kenop oranye pelampung */
+  .sonar-range {
+    -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 28px;
+    background: transparent; cursor: pointer;
+    --fill: 0%; --track: rgb(11 24 32 / 0.16); --on: var(--color-ink);
+  }
+  .sonar-range::-webkit-slider-runnable-track {
+    height: 4px; border-radius: 4px;
+    background: linear-gradient(to right, var(--on) var(--fill), var(--track) var(--fill));
+  }
+  .sonar-range::-moz-range-track { height: 4px; border-radius: 4px; background: var(--track); }
+  .sonar-range::-moz-range-progress { height: 4px; border-radius: 4px; background: var(--on); }
+  .sonar-range::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 22px; height: 22px; margin-top: -9px; border-radius: 9999px;
+    background: var(--color-sonar-400); border: 3px solid #fff;
+    box-shadow: 0 0 0 1px rgb(11 24 32 / 0.25), 0 1px 4px rgb(11 24 32 / 0.3);
+    transition: transform 0.15s;
+  }
+  .sonar-range::-moz-range-thumb {
+    width: 16px; height: 16px; border-radius: 9999px; background: var(--color-sonar-400);
+    border: 3px solid #fff; box-shadow: 0 0 0 1px rgb(11 24 32 / 0.25), 0 1px 4px rgb(11 24 32 / 0.3);
+  }
+  .sonar-range:hover::-webkit-slider-thumb,
+  .sonar-range:active::-webkit-slider-thumb { transform: scale(1.15); }
+  .sonar-range:focus-visible { outline: none; }
+  .sonar-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-ink); }
+  .sonar-range:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--color-ink); }
+  .sonar-range--dark { --track: rgb(255 255 255 / 0.22); --on: #fff; }
+  .sonar-range--dark:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--color-zone-abisal), 0 0 0 4px #fff; }
+}
+
 /* ---------- Peta (Leaflet) ---------- */
 .leaflet-container { font-family: inherit; background: #e9eef2; }
 /* Basemap OSM diredam (abu-abu terang) agar warna zona kedalaman yang membawa informasi. */
@@ -102,6 +170,16 @@
   background: var(--color-sonar-400);
   box-shadow: 0 0 0 3px #fff, 0 0 0 7px rgb(255 90 31 / 0.3), 0 2px 6px rgb(2 11 22 / 0.4);
 }
+/* Pin jatuh ke peta satu per satu saat dimuat */
+@keyframes pin-drop {
+  0% { transform: translateY(-18px) scale(0.6); opacity: 0; }
+  60% { transform: translateY(2px) scale(1.05); opacity: 1; }
+  100% { transform: none; }
+}
+.sonar-pin { animation: pin-drop 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.leaflet-marker-pane > :nth-child(4n + 2) .sonar-pin { animation-delay: 70ms; }
+.leaflet-marker-pane > :nth-child(4n + 3) .sonar-pin { animation-delay: 140ms; }
+.leaflet-marker-pane > :nth-child(4n) .sonar-pin { animation-delay: 210ms; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

@@ -10,9 +10,12 @@ import { ensureSession } from '../lib/supabase.js'
 import { compressPhoto } from '../lib/image.js'
 import { formatDistance, nf, timeAgo } from '../lib/format.js'
 import { wait } from '../lib/hooks.js'
+import { useTween } from '../lib/motion.js'
+import { SUPPORT_METERS, formatDepth } from '../lib/depth.js'
 import { StatusBadge } from '../lib/status.jsx'
 import { Button, ErrorNote, inputClass } from '../components/ui.jsx'
 import { CodeChip, ZoneBadge } from '../components/badges.jsx'
+import DepthMeter from '../components/DepthMeter.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
 
 const MIN_SCAN_MS = 1400 // animasi sonar minimal terlihat sekian lama
@@ -307,7 +310,7 @@ function MapStatus({ pin, geo, accuracy, scan }) {
   else if (accuracy && accuracy > 40) text = `Akurasi GPS ±${Math.round(accuracy)} m — geser pin bila kurang tepat.`
   if (!text) return null
   return (
-    <span className="inline-flex items-center gap-2 rounded-[4px] bg-ink/90 px-2.5 py-1.5 text-[14px] font-medium text-white">
+    <span key={text} className="rise-in inline-flex items-center gap-2 rounded-[4px] bg-ink/90 px-2.5 py-1.5 text-[14px] font-medium text-white">
       {scan.state === 'scanning' && <span className="size-2 animate-pulse rounded-full bg-sonar-400" aria-hidden="true" />}
       {text}
     </span>
@@ -336,7 +339,7 @@ function DecidePanel({ results, category, onSupported, onContinue }) {
     setError(null)
     try {
       const count = await supportReport(r.id)
-      onSupported({ ...r, support_count: count })
+      onSupported({ ...r, support_count: count, prev_support_count: r.support_count })
     } catch (e) {
       setError(e)
     } finally {
@@ -355,8 +358,8 @@ function DecidePanel({ results, category, onSupported, onContinue }) {
       </p>
 
       <ul className="mt-4 border-t border-line">
-        {results.map((r) => (
-          <li key={r.id} className="border-b border-line py-4">
+        {results.map((r, i) => (
+          <li key={r.id} className="rise-in border-b border-line py-4" style={{ '--d': `${i * 90}ms` }}>
             <div className="flex gap-3">
               <ReportPhoto path={r.thumb_path || r.photo_path} category={r.category} className="size-16 shrink-0 rounded-md" />
               <div className="min-w-0 flex-1">
@@ -529,6 +532,15 @@ function PhotoField({ file, onChange }) {
 /* ---------- Layar hasil ---------- */
 
 function SupportedPanel({ report, onAgain }) {
+  // Tambahan kedalaman dari satu dukungan: bobot × 400 m × (ln(1 + sesudah) − ln(1 + sebelum)).
+  const weight = CATEGORIES.find((c) => c.id === report.category)?.weight ?? 1
+  const now = Number(report.support_count) || 0
+  const prev = Number(report.prev_support_count ?? now - 1)
+  const before = Number(report.depth_m) || 0
+  const delta = weight * SUPPORT_METERS * (Math.log(1 + now) - Math.log(1 + Math.max(0, prev)))
+  const after = before + delta
+  const shown = useTween(after, { from: before, duration: 1300, delay: 350 })
+
   return (
     <div className="mx-auto w-full max-w-[680px] px-4 py-12 md:py-20">
       <p className="flex items-center gap-2 text-[16px] font-semibold">
@@ -538,9 +550,25 @@ function SupportedPanel({ report, onAgain }) {
       <h1 className="mt-3 text-[44px] leading-[1.02] font-bold md:text-[56px]">Dukunganmu tercatat.</h1>
       <p className="mt-4 text-[17px] leading-relaxed text-ink-2">
         Laporan <strong className="text-ink">{report.category_label}</strong> kini didukung{' '}
-        <strong className="text-ink">{nf.format(1 + Number(report.support_count))} warga</strong>. Kedalamannya bertambah,
-        jadi posisinya di antrean petugas ikut naik.
+        <strong className="text-ink">{nf.format(1 + now)} warga</strong>. Kedalamannya bertambah, jadi posisinya di antrean
+        petugas ikut naik.
       </p>
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)_120px] items-center gap-6 border-y border-line py-6">
+        <div className="min-w-0">
+          <p className="text-[15px] text-ink-2">Kedalaman laporan ini</p>
+          <p className="mt-1 font-display text-[52px] leading-none font-bold tabular-nums">{formatDepth(shown)}</p>
+          {delta >= 1 && (
+            <p
+              className="pop-in mt-3 inline-flex items-baseline gap-1.5 rounded-[4px] bg-sonar-400 px-2 py-1 text-ink"
+              style={{ '--d': '1100ms' }}
+            >
+              <span className="font-display text-[20px] leading-none font-bold tabular-nums">+{nf.format(Math.round(delta))} m</span>
+              <span className="text-[14px] font-semibold">dari dukunganmu</span>
+            </p>
+          )}
+        </div>
+        <DepthMeter depth={after} from={before} height={210} delay={350} compact />
+      </div>
       <CodeChip code={report.code} size="lg" className="mt-6" />
       <div className="mt-8 flex flex-wrap gap-3">
         <Button to={`/laporan/${report.code}`} size="lg">

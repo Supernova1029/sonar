@@ -5,6 +5,7 @@ import { Circle, MapContainer, Marker } from 'react-leaflet'
 import { ArrowLeft, Check, RotateCcw, SearchX, ThumbsUp, Users } from 'lucide-react'
 import { fetchEvents, fetchReport, myRelations, photoUrl, reopenReport, supportReport } from '../lib/api.js'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
+import { useTween } from '../lib/motion.js'
 import { BaseTiles, SCAN_RADIUS, pinIcon } from '../lib/map.jsx'
 import { STATUS, STATUS_FLOW, StatusBadge } from '../lib/status.jsx'
 import { ZONES, depthBreakdown, formatDepth, zoneIndex } from '../lib/depth.js'
@@ -23,6 +24,8 @@ export default function DetailPage() {
     return { report, events, relation: relations.get(report.id) ?? null }
   }, [code])
   useRealtimeReports(() => reload(true))
+  // Kedalaman sebelum warga menekan Dukung, untuk menunjukkan "+N m dari dukunganmu".
+  const [boostFrom, setBoostFrom] = useState(null)
 
   if (loading) return <SonarLoader label="Memuat laporan…" />
   if (error)
@@ -71,7 +74,7 @@ export default function DetailPage() {
             Dilaporkan {timeAgo(r.created_at)} · {formatDate(r.created_at)}
           </p>
         </div>
-        <SupportAction report={r} relation={relation} onDone={refresh} />
+        <SupportAction report={r} relation={relation} onDone={refresh} onBoost={setBoostFrom} boosted={boostFrom != null} />
       </header>
 
       <div className="mt-8 grid gap-x-14 gap-y-12 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
@@ -106,7 +109,7 @@ export default function DetailPage() {
         </div>
 
         <aside className="min-w-0 space-y-12">
-          <DepthPanel report={r} />
+          <DepthPanel report={r} boostFrom={boostFrom} />
           <section>
             <h2 className="text-[24px] leading-tight font-bold">Lokasi</h2>
             <div className="mt-3 h-60 overflow-hidden rounded-lg border border-line">
@@ -126,12 +129,12 @@ function Page({ children }) {
   return <div className="mx-auto w-full max-w-[1240px] px-4 py-6 md:px-6 md:py-10">{children}</div>
 }
 
-function SupportAction({ report: r, relation, onDone }) {
+function SupportAction({ report: r, relation, onDone, onBoost, boosted = false }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const total = 1 + r.support_count
   const box = (icon, text) => (
-    <p className="inline-flex h-12 items-center gap-2 rounded-md border border-line px-4 text-[16px] font-semibold">
+    <p className={`inline-flex h-12 items-center gap-2 rounded-md border border-line px-4 text-[16px] font-semibold ${boosted ? 'pop-in' : ''}`}>
       {icon}
       {text}
     </p>
@@ -147,8 +150,10 @@ function SupportAction({ report: r, relation, onDone }) {
     setBusy(true)
     setError(null)
     try {
+      const before = Number(r.depth_m)
       await supportReport(r.id)
       await onDone()
+      onBoost?.(before)
     } catch (e) {
       setError(e)
     } finally {
@@ -167,15 +172,26 @@ function SupportAction({ report: r, relation, onDone }) {
   )
 }
 
-function DepthPanel({ report: r }) {
+function DepthPanel({ report: r, boostFrom = null }) {
   const idx = zoneIndex(r.depth_m)
   const zone = ZONES[idx]
   const b = depthBreakdown(r)
   const resolved = r.status === 'selesai'
+  // Angka kedalaman ikut "menyelam" bersama pelampung saat halaman dibuka.
+  const shown = useTween(r.depth_m, { from: 0, duration: 1300, delay: 150 })
+  const boost = boostFrom == null ? 0 : Number(r.depth_m) - boostFrom
   return (
     <section>
       <h2 className="text-[24px] leading-tight font-bold">Kedalaman laporan</h2>
-      <p className="mt-3 font-display text-[64px] leading-none font-bold tabular-nums">{formatDepth(r.depth_m)}</p>
+      <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-2">
+        <p className="font-display text-[64px] leading-none font-bold tabular-nums">{formatDepth(shown)}</p>
+        {boost >= 1 && (
+          <p className="pop-in mb-1.5 inline-flex items-baseline gap-1.5 rounded-[4px] bg-sonar-400 px-2 py-1 text-ink">
+            <span className="font-display text-[22px] leading-none font-bold tabular-nums">+{nf.format(Math.round(boost))} m</span>
+            <span className="text-[14px] font-semibold">dari dukunganmu</span>
+          </p>
+        )}
+      </div>
       <p className="mt-2 text-[17px] font-semibold">
         {zone.name} · prioritas {ZONES.length - idx} dari {ZONES.length}
       </p>
@@ -189,7 +205,7 @@ function DepthPanel({ report: r }) {
       <h3 className="mt-8 text-[20px] font-bold">Kenapa sedalam ini?</h3>
       <dl className="mt-2 border-t border-ink text-[16px]">
         <Row label={`${resolved ? 'Lama penanganan' : 'Dibiarkan'} ${formatDays(b.days)}`} value={`${nf.format(Math.round(b.fromDays))} m`} />
-        <Row label={`${nf.format(b.supports)} dukungan warga`} value={`${nf.format(Math.round(b.fromSupports))} m`} />
+        <Row label={`${nf.format(b.supports)} dukungan warga (selain pelapor)`} value={`${nf.format(Math.round(b.fromSupports))} m`} />
         <Row label="Bobot kategori (sudah termasuk)" value={`× ${String(b.weight).replace('.', ',')}`} />
         <Row label="Total kedalaman" value={formatDepth(r.depth_m)} strong />
       </dl>

@@ -23,8 +23,8 @@ export default function Navbar() {
                 key={l.to}
                 to={l.to}
                 className={({ isActive }) =>
-                  `flex items-center border-b-[3px] pt-[3px] text-[16px] font-medium transition-colors ${
-                    isActive ? 'border-sonar-400 text-ink' : 'border-transparent text-ink-2 hover:text-ink'
+                  `relative flex items-center text-[16px] font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[3px] after:origin-left after:bg-sonar-400 after:transition-transform after:duration-300 after:ease-out ${
+                    isActive ? 'text-ink after:scale-x-100' : 'text-ink-2 after:scale-x-0 hover:text-ink hover:after:scale-x-100'
                   }`
                 }
               >

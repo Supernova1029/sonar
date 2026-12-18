@@ -22,6 +22,7 @@ function ScrollToTop() {
 }
 
 export default function App() {
+  const location = useLocation()
   return (
     <div className="flex min-h-dvh flex-col">
       <ScrollToTop />
@@ -29,16 +30,19 @@ export default function App() {
       <ConfigBanner />
       <main className="flex flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
         <Suspense fallback={<SonarLoader />}>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/peta" element={<MapPage />} />
-            <Route path="/lapor" element={<ReportPage />} />
-            <Route path="/laporan/:code" element={<DetailPage />} />
-            <Route path="/pantau" element={<StatsPage />} />
-            <Route path="/laporanku" element={<MinePage />} />
-            <Route path="/petugas" element={<OfficerPage />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
+          {/* Setiap pindah halaman, isi baru naik pelan dari bawah */}
+          <div key={location.pathname} className="page-in flex flex-1 flex-col">
+            <Routes location={location}>
+              <Route path="/" element={<Home />} />
+              <Route path="/peta" element={<MapPage />} />
+              <Route path="/lapor" element={<ReportPage />} />
+              <Route path="/laporan/:code" element={<DetailPage />} />
+              <Route path="/pantau" element={<StatsPage />} />
+              <Route path="/laporanku" element={<MinePage />} />
+              <Route path="/petugas" element={<OfficerPage />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </div>
         </Suspense>
       </main>
     </div>

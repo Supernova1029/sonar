@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { fetchFeed } from '../lib/api.js'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
+import { useInView } from '../lib/motion.js'
 import { CATEGORIES } from '../lib/categories.jsx'
 import { ZONES, formatDepth, zoneOf } from '../lib/depth.js'
 import { formatDays, nf, timeAgo } from '../lib/format.js'
@@ -158,17 +159,24 @@ function Figure({ value, label }) {
 
 // Satu batang bertumpuk (jeda 2 px antarsegmen) + label di bawah tiap zona.
 function ZoneDistribution({ zones, total }) {
+  // Segmen tumbuh dari kiri saat pertama terlihat, berurutan dari zona dangkal ke dalam.
+  const [ref, inView] = useInView({ threshold: 0.4 })
   if (!total) return null
   return (
-    <div className="mt-6">
+    <div ref={ref} className="mt-6">
       <div className="flex h-12 gap-[2px]" role="img" aria-label="Sebaran laporan aktif per zona">
         {zones
           .filter((z) => z.count > 0)
-          .map((z) => (
+          .map((z, i) => (
             <div
               key={z.id}
-              className="flex items-center justify-center font-display text-[18px] font-semibold first:rounded-l-[4px] last:rounded-r-[4px]"
-              style={{ width: `${(z.count / total) * 100}%`, background: z.color, color: z.ink }}
+              className="flex items-center justify-center overflow-hidden font-display text-[18px] font-semibold whitespace-nowrap first:rounded-l-[4px] last:rounded-r-[4px]"
+              style={{
+                width: inView ? `${(z.count / total) * 100}%` : 0,
+                transition: `width 700ms cubic-bezier(.3,.7,.25,1) ${i * 110}ms`,
+                background: z.color,
+                color: z.ink,
+              }}
               title={`${z.name}: ${z.count} laporan`}
             >
               {z.count / total >= 0.07 ? nf.format(z.count) : ''}
@@ -190,11 +198,12 @@ function ZoneDistribution({ zones, total }) {
 
 function CategoryBars({ rows }) {
   const [hover, setHover] = useState(null)
+  const [ref, inView] = useInView({ threshold: 0.3 })
   if (!rows.length) return <p className="mt-4 text-[15px] text-ink-2">Belum ada laporan yang selesai.</p>
   const max = Math.max(...rows.map((r) => r.avg))
   return (
-    <ul className="mt-6 space-y-3">
-      {rows.map((r) => (
+    <ul ref={ref} className="mt-6 space-y-3">
+      {rows.map((r, i) => (
         <li
           key={r.id}
           className="relative grid grid-cols-[120px_minmax(0,1fr)_72px] items-center gap-3 outline-offset-4 sm:grid-cols-[150px_minmax(0,1fr)_80px]"
@@ -207,8 +216,13 @@ function CategoryBars({ rows }) {
           <span className="truncate text-[15px]">{r.short}</span>
           <span className="h-3.5">
             <span
-              className="block h-full rounded-r-[4px] transition-opacity"
-              style={{ width: `${Math.max(3, (r.avg / max) * 100)}%`, background: BAR_COLOR, opacity: hover && hover !== r.id ? 0.4 : 1 }}
+              className="block h-full rounded-r-[4px]"
+              style={{
+                width: inView ? `${Math.max(3, (r.avg / max) * 100)}%` : 0,
+                transition: `width 700ms cubic-bezier(.3,.7,.25,1) ${i * 80}ms, opacity 150ms`,
+                background: BAR_COLOR,
+                opacity: hover && hover !== r.id ? 0.4 : 1,
+              }}
             />
           </span>
           <span className="text-right font-display text-[18px] font-semibold tabular-nums">{formatDays(r.avg)}</span>

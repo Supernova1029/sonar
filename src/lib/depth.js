@@ -68,6 +68,20 @@ export function depthPosition(depth) {
   return (i + within) / ZONES.length
 }
 
+// Kebalikan depthPosition: posisi 0–1 di kolom air → kedalaman (untuk penunjuk kedalaman di kursor).
+export function depthAt(fraction) {
+  const f = Math.min(0.9999, Math.max(0, Number(fraction) || 0)) * ZONES.length
+  const i = Math.floor(f)
+  const z = ZONES[i]
+  const max = z.max === Infinity ? ABYSS_FLOOR : z.max
+  return z.min + (f - i) * (max - z.min)
+}
+
+// Kedalaman sebuah laporan bila dibiarkan `days` hari lagi tanpa penanganan.
+export function depthAfter(report, days) {
+  return Number(report.depth_m) + Number(report.weight ?? 1) * DAY_METERS * Math.max(0, days)
+}
+
 export function zoneOf(depth) {
   const d = Number(depth) || 0
   return ZONES.find((z) => d >= z.min && d < z.max) ?? ZONES[0]

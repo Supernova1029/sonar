@@ -4,7 +4,7 @@ import { isConfigured } from '../lib/supabase.js'
 import { errorMessage } from '../lib/format.js'
 
 const BASE =
-  'inline-flex items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition-colors ' +
+  'inline-flex items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition duration-150 active:translate-y-px ' +
   'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50'
 // primary = oranye pelampung dengan teks gelap (kontras 5,8:1), seperti rambu perbaikan jalan.
 const VARIANTS = {

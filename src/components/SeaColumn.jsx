@@ -1,13 +1,20 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { ZONES, depthPosition, formatDepth, zoneIndex } from '../lib/depth.js'
+import { Pause, Play } from 'lucide-react'
+import { ZONES, depthAfter, depthAt, depthPosition, formatDepth, zoneIndex } from '../lib/depth.js'
 import { formatDays, nf } from '../lib/format.js'
 import { useMediaQuery } from '../lib/hooks.js'
+import { hashOf, prefersReducedMotion, useInView } from '../lib/motion.js'
+
+const AHEAD_MAX = 30 // hari ke depan pada penggeser "kalau dibiarkan"
+const DAYS_PER_SECOND = 7.5 // kecepatan tombol putar (30 hari dalam 4 detik)
+const BOB = [3, 2.2, 1.4, 0.8] // makin dalam, makin tenang ayunannya
+const SINK_DONE_MS = 2900
 
 // Sumbu datar = umur laporan: kiri = paling lama dibiarkan, kanan = hari ini. Hasil dalam %.
-function positionOf(r, gutter, maxDays) {
+function positionOf(r, gutter, maxDays, ahead = 0) {
   const age = Math.min(1, (Number(r.days_open) || 0) / maxDays)
-  return { x: gutter + 2 + (1 - age) * (96 - gutter - 2), y: depthPosition(r.depth_m) * 100 }
+  return { x: gutter + 2 + (1 - age) * (96 - gutter - 2), y: depthPosition(depthAfter(r, ahead)) * 100 }
 }
 
 // Ukuran pelampung mengikuti jumlah warga (akar, agar yang viral tidak menutupi yang lain).
@@ -32,9 +39,17 @@ export default function SeaColumn({ reports, loading }) {
   const gutter = narrow ? 29 : 17 // % lebar kiri untuk nama zona
   const [hover, setHover] = useState(null)
   const areaRef = useRef(null)
+  const waterRef = useRef(null)
   const [area, setArea] = useState(null)
   const noteRefs = useRef({})
   const [noteSizes, setNoteSizes] = useState({})
+  const [probe, setProbe] = useState(null)
+  const [ahead, setAhead] = useState(0)
+  const [playing, setPlaying] = useState(false)
+  const playFrom = useRef(0)
+  // surface → sinking → live: pelampung muncul di permukaan lalu tenggelam ke kedalamannya.
+  const [phase, setPhase] = useState('surface')
+  const [rootRef, inView] = useInView({ threshold: 0.15 })
 
   const { active, doneCount, maxDays, notes } = useMemo(() => {
     const all = reports ?? []
@@ -66,6 +81,59 @@ export default function SeaColumn({ reports, loading }) {
       notes,
     }
   }, [reports])
+
+  useEffect(() => {
+    if (phase !== 'surface' || !inView || loading || !active.length) return
+    if (prefersReducedMotion()) {
+      setPhase('live')
+      return
+    }
+    let inner = 0
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => setPhase('sinking'))
+    })
+    return () => {
+      cancelAnimationFrame(outer)
+      cancelAnimationFrame(inner)
+    }
+  }, [phase, inView, loading, active.length])
+
+  useEffect(() => {
+    if (phase !== 'sinking') return
+    const t = setTimeout(() => setPhase('live'), SINK_DONE_MS)
+    return () => clearTimeout(t)
+  }, [phase])
+
+  // Tombol putar: hari berjalan sendiri, semua pelampung ikut tenggelam.
+  useEffect(() => {
+    if (!playing) return
+    if (prefersReducedMotion()) {
+      setAhead(AHEAD_MAX)
+      setPlaying(false)
+      return
+    }
+    const from = playFrom.current
+    let raf = 0
+    let t0 = null
+    const tick = (now) => {
+      if (t0 == null) t0 = now
+      const v = Math.min(AHEAD_MAX, from + ((now - t0) / 1000) * DAYS_PER_SECOND)
+      setAhead(Math.round(v))
+      if (v < AHEAD_MAX) raf = requestAnimationFrame(tick)
+      else setPlaying(false)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [playing])
+
+  function togglePlay() {
+    if (playing) {
+      setPlaying(false)
+      return
+    }
+    playFrom.current = ahead >= AHEAD_MAX ? 0 : ahead
+    setPlaying(true)
+  }
 
   // Ukuran area air (px), untuk menaruh keterangan di tempat yang tidak menutupi pelampung lain.
   useLayoutEffect(() => {
@@ -146,21 +214,50 @@ export default function SeaColumn({ reports, loading }) {
   const noteIds = new Set(notes.map((n) => n.report.id))
   // Keterangan yang tidak muat di dalam air (setelah ukuran terukur) tampil di bawah gambar.
   const captions = loading || !area ? [] : notes.filter((n) => noteSizes[n.key] && !placements[n.key])
+  const abyssNow = active.filter((r) => zoneIndex(r.depth_m) === ZONES.length - 1).length
+  const abyssThen = active.filter((r) => zoneIndex(depthAfter(r, ahead)) === ZONES.length - 1).length
+
+  // Penunjuk kedalaman: garis putus-putus mengikuti kursor, seperti layar alat sonar.
+  function onPointerMove(e) {
+    if (e.pointerType === 'touch') return
+    const rect = waterRef.current.getBoundingClientRect()
+    const fy = (e.clientY - rect.top) / rect.height
+    if (fy < 0 || fy > 1) {
+      setProbe(null)
+      return
+    }
+    setProbe({ x: e.clientX - rect.left, y: e.clientY - rect.top, w: rect.width, depth: depthAt(fy) })
+  }
+  const probeZone = probe ? ZONES[zoneIndex(probe.depth)] : null
 
   return (
-    <section aria-label="Penampang kedalaman laporan">
+    <section ref={rootRef} aria-label="Penampang kedalaman laporan">
       {/* Permukaan air */}
-      <div className="mx-auto flex max-w-[1240px] flex-wrap items-end justify-between gap-x-6 gap-y-1 px-4 pb-2 text-[14px] md:px-6">
+      <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 pb-4 text-[14px] md:px-6">
         <p>
           <span className="font-semibold">Permukaan.</span>{' '}
           <span className="text-ink-2">
             {loading ? 'Memuat laporan…' : `${nf.format(doneCount)} laporan sudah ditangani dan diangkat ke permukaan.`}
           </span>
         </p>
-        <p className="text-[13px] text-ink-2">Data simulasi untuk demo, langsung dari database.</p>
+        <TimeControl
+          ahead={ahead}
+          playing={playing}
+          onPlay={togglePlay}
+          onChange={(v) => {
+            setPlaying(false)
+            setAhead(v)
+          }}
+        />
       </div>
 
-      <div className="relative h-[380px] border-t-2 border-ink md:h-[500px]">
+      <div
+        ref={waterRef}
+        className="relative h-[380px] md:h-[500px]"
+        onPointerMove={onPointerMove}
+        onPointerLeave={() => setProbe(null)}
+      >
+        <SurfaceWaves />
         {/* Lapisan zona: bidang warna rata dari tepi ke tepi */}
         <div className="absolute inset-0 flex flex-col" aria-hidden="true">
           {ZONES.map((z) => (
@@ -173,20 +270,41 @@ export default function SeaColumn({ reports, loading }) {
           ))}
         </div>
 
+        {probe && hover == null && (
+          <div className="pointer-events-none absolute inset-x-0 z-[5]" style={{ top: probe.y }} aria-hidden="true">
+            <div className="border-t border-dashed opacity-60" style={{ borderColor: probeZone.ink }} />
+            <span
+              className="absolute -translate-y-[calc(100%+5px)] rounded-[3px] bg-white px-1.5 py-0.5 font-display text-[15px] leading-tight font-semibold whitespace-nowrap text-ink tabular-nums shadow-sm"
+              style={{ left: Math.min(probe.x + 12, probe.w - 96) }}
+            >
+              {formatDepth(Math.round(probe.depth / 10) * 10)}
+            </span>
+          </div>
+        )}
+
         {/* Pelampung laporan */}
         <div ref={areaRef} className="absolute inset-0 mx-auto max-w-[1240px]">
           {active.map((r) => {
-            const { x, y } = positionOf(r, gutter, maxDays)
+            const depth = depthAfter(r, ahead)
+            const { x, y } = positionOf(r, gutter, maxDays, ahead)
             const size = dotSize(r, narrow)
             const isHover = hover === r.id
             const noted = noteIds.has(r.id)
-            const zone = ZONES[zoneIndex(r.depth_m)]
+            const zi = zoneIndex(depth)
+            const zone = ZONES[zi]
+            const h = hashOf(r.id)
+            const delay = h % 450
+            const sunk = phase !== 'surface'
+            const transition =
+              phase === 'sinking'
+                ? `top ${Math.round(900 + y * 14)}ms cubic-bezier(.3,.7,.25,1) ${delay}ms, opacity 250ms ease ${delay}ms`
+                : 'top 450ms cubic-bezier(.3,.7,.25,1), opacity 250ms ease'
             return (
               <Link
                 key={r.id}
                 to={`/laporan/${r.code}`}
                 className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full focus-visible:outline-white"
-                style={{ left: `${x}%`, top: `${y}%`, zIndex: isHover ? 30 : 10 }}
+                style={{ left: `${x}%`, top: sunk ? `${y}%` : '0%', opacity: sunk ? 1 : 0, transition, zIndex: isHover ? 30 : 10 }}
                 onMouseEnter={() => setHover(r.id)}
                 onMouseLeave={() => setHover(null)}
                 onFocus={() => setHover(r.id)}
@@ -194,15 +312,20 @@ export default function SeaColumn({ reports, loading }) {
                 aria-label={`${r.category_label}, kedalaman ${formatDepth(r.depth_m)}, dibiarkan ${formatDays(r.days_open)}, ${1 + r.support_count} warga`}
               >
                 <span
-                  className="block rounded-full border-2 border-white bg-sonar-400 transition-transform"
-                  style={{
-                    width: size,
-                    height: size,
-                    transform: isHover ? 'scale(1.25)' : undefined,
-                    boxShadow: noted ? `0 0 0 3px ${zone.color}, 0 0 0 5px ${zone.ink}` : undefined,
-                  }}
-                />
-                {isHover && <Tip report={r} x={x} />}
+                  className="bob block"
+                  style={{ '--bob': `${BOB[zi]}px`, '--bob-dur': `${3 + (h % 17) / 10}s`, '--bob-delay': `-${(h % 29) / 10}s` }}
+                >
+                  <span
+                    className="block rounded-full border-2 border-white bg-sonar-400 transition-transform duration-150"
+                    style={{
+                      width: size,
+                      height: size,
+                      transform: isHover ? 'scale(1.3)' : undefined,
+                      boxShadow: noted ? `0 0 0 3px ${zone.color}, 0 0 0 5px ${zone.ink}` : undefined,
+                    }}
+                  />
+                </span>
+                {isHover && <Tip report={r} depth={depth} ahead={ahead} x={x} />}
               </Link>
             )
           })}
@@ -211,7 +334,7 @@ export default function SeaColumn({ reports, loading }) {
           {!loading &&
             notes.map((n) => {
               const p = placements[n.key]
-              const shown = p && hover !== n.report.id
+              const shown = p && hover !== n.report.id && ahead === 0 && phase === 'live'
               return (
                 <div
                   key={n.key}
@@ -219,10 +342,16 @@ export default function SeaColumn({ reports, loading }) {
                     noteRefs.current[n.key] = el
                   }}
                   aria-hidden="true"
-                  className={`pointer-events-none absolute z-20 w-max max-w-[200px] text-[13px] leading-snug sm:max-w-[250px] md:text-[14px] ${
+                  className={`pointer-events-none absolute z-20 w-max max-w-[200px] text-[13px] leading-snug transition-opacity duration-300 sm:max-w-[250px] md:text-[14px] ${
                     p?.side.includes('w') ? 'text-right' : ''
                   }`}
-                  style={{ left: p ? p.x : 0, top: p ? p.y : 0, color: p?.ink, visibility: shown ? 'visible' : 'hidden' }}
+                  style={{
+                    left: p ? p.x : 0,
+                    top: p ? p.y : 0,
+                    color: p?.ink,
+                    opacity: shown ? 1 : 0,
+                    visibility: shown ? 'visible' : 'hidden',
+                  }}
                 >
                   <p className="font-display text-[16px] leading-tight font-semibold md:text-[18px]">{n.title}</p>
                   <p>{n.body}</p>
@@ -230,6 +359,19 @@ export default function SeaColumn({ reports, loading }) {
               )
             })}
         </div>
+
+        {/* Saat waktu diputar maju, air dangkal kosong: angkanya ditaruh di sana agar tidak menutupi pelampung */}
+        {ahead > 0 && (
+          <div
+            className="pointer-events-none absolute inset-x-0 top-3 z-20 text-center text-ink md:top-6"
+            style={{ paddingLeft: `${gutter / 2}%` }}
+          >
+            <p className="font-display text-[32px] leading-none font-bold tabular-nums md:text-[44px]">+{ahead} hari</p>
+            <p className="mt-1 text-[13px] md:text-[15px]">
+              {nf.format(abyssThen)} laporan di Abisal, sekarang {nf.format(abyssNow)}
+            </p>
+          </div>
+        )}
       </div>
 
       <div className="mx-auto flex max-w-[1240px] justify-between px-4 pt-2 text-[13px] text-ink-2 md:px-6">
@@ -237,32 +379,88 @@ export default function SeaColumn({ reports, loading }) {
         <span>hari ini →</span>
       </div>
 
-      {captions.length > 0 && (
-        <ul className="mx-auto mt-4 max-w-[1240px] space-y-2 px-4 text-[14px] md:px-6">
-          {captions.map((n) => (
-            <li key={n.key} className="flex items-start gap-2.5">
-              <span className="mt-1 size-3 shrink-0 rounded-full border-2 border-white bg-sonar-400 ring-2 ring-ink" aria-hidden="true" />
-              <Link to={`/laporan/${n.report.code}`} className="hover:underline">
-                <strong className="font-display text-[16px] font-semibold">{n.title}</strong>{' '}
-                <span className="text-ink-2">{n.body}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div className="mx-auto mt-4 max-w-[1240px] px-4 md:px-6">
+        {captions.length > 0 && (
+          <ul className="space-y-2 text-[14px]">
+            {captions.map((n) => (
+              <li key={n.key} className="flex items-start gap-2.5">
+                <span className="mt-1 size-3 shrink-0 rounded-full border-2 border-white bg-sonar-400 ring-2 ring-ink" aria-hidden="true" />
+                <Link to={`/laporan/${n.report.code}`} className="hover:underline">
+                  <strong className="font-display text-[16px] font-semibold">{n.title}</strong>{' '}
+                  <span className="text-ink-2">{n.body}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="mt-3 text-[13px] text-ink-2">
+          Data simulasi untuk demo, langsung dari database. Arahkan kursor ke air untuk membaca kedalaman, atau ketuk pelampung
+          untuk membuka laporannya.
+        </p>
+      </div>
     </section>
   )
 }
 
-function Tip({ report: r, x }) {
+function TimeControl({ ahead, playing, onPlay, onChange }) {
+  return (
+    <div className="flex w-full items-center gap-3 sm:w-auto">
+      <span className="shrink-0 text-[14px] font-semibold">Kalau dibiarkan</span>
+      <button
+        type="button"
+        onClick={onPlay}
+        aria-label={playing ? 'Jeda' : `Putar ${AHEAD_MAX} hari ke depan`}
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-ink text-white transition hover:bg-abyss-800 active:translate-y-px"
+      >
+        {playing ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4 translate-x-px" aria-hidden="true" />}
+      </button>
+      <input
+        type="range"
+        min={0}
+        max={AHEAD_MAX}
+        step={1}
+        value={ahead}
+        onChange={(e) => onChange(Number(e.target.value))}
+        aria-label="Hari ke depan tanpa penanganan"
+        aria-valuetext={`${ahead} hari lagi`}
+        className="sonar-range min-w-0 flex-1 sm:w-[220px] sm:flex-none"
+        style={{ '--fill': `${(ahead / AHEAD_MAX) * 100}%` }}
+      />
+      <span className="w-[72px] shrink-0 text-right font-display text-[18px] font-semibold tabular-nums">+{ahead} hari</span>
+    </div>
+  )
+}
+
+// Riak di permukaan: dua lapis gelombang bergerak berlawanan arah dengan kecepatan berbeda.
+function waveImage(period, amp) {
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${period}' height='10' viewBox='0 0 ${period} 10'><path d='M0 5 Q ${period / 4} ${5 - amp} ${period / 2} 5 T ${period} 5 V10 H0 Z' fill='${ZONES[0].color}'/></svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+}
+const WAVE_BACK = waveImage(120, 3.5)
+const WAVE_FRONT = waveImage(80, 3)
+
+function SurfaceWaves() {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 -top-[9px] h-[10px] overflow-hidden" aria-hidden="true">
+      <div
+        className="wave absolute inset-y-0 -left-[120px] right-0 opacity-50"
+        style={{ backgroundImage: WAVE_BACK, '--period': '120px', '--dur': '11s', animationDirection: 'reverse' }}
+      />
+      <div className="wave absolute inset-y-0 -left-[80px] right-0" style={{ backgroundImage: WAVE_FRONT, '--period': '80px', '--dur': '7s' }} />
+    </div>
+  )
+}
+
+function Tip({ report: r, depth, ahead, x }) {
   const side = x > 62 ? 'right-[calc(100%+10px)]' : 'left-[calc(100%+10px)]'
   return (
     <span
-      className={`pointer-events-none absolute top-1/2 ${side} w-max max-w-[240px] -translate-y-1/2 rounded-[4px] bg-white px-2.5 py-1.5 text-left text-[13px] leading-snug text-ink shadow-lg`}
+      className={`pointer-events-none absolute top-1/2 ${side} w-max max-w-[260px] -translate-y-1/2 rounded-[4px] bg-white px-2.5 py-1.5 text-left text-[13px] leading-snug text-ink shadow-lg`}
     >
       <span className="block font-semibold">{r.category_label}</span>
       <span className="block text-ink-2">
-        {formatDepth(r.depth_m)} · dibiarkan {formatDays(r.days_open)} · {1 + r.support_count} warga
+        {ahead ? `${formatDepth(depth)} dalam ${ahead} hari` : formatDepth(depth)} · dibiarkan {formatDays(r.days_open)} ·{' '}
+        {1 + r.support_count} warga
       </span>
     </span>
   )
