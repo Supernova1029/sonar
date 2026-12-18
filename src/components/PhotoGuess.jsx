@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { Radar, ScanSearch, X } from 'lucide-react'
 import { categoryById } from '../lib/categories.jsx'
 import { textAction } from './ui.jsx'
+import PhotoHint from './PhotoHint.jsx'
 
 const mb = (n) => (n / 1e6).toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 // "Tebak dari foto": warga memotret dulu, AI di perangkatnya menebak kategori kerusakan.
 // Fotonya sekalian dipakai di formulir laporan, jadi tidak perlu memilih foto dua kali.
-export default function PhotoGuess({ photo, onPhoto, onCategory }) {
+export default function PhotoGuess({ photo, onPhoto, onCategory, hint = null }) {
   // { file, status: start | download | compile | run | done | error, loaded, total, result }
   const [job, setJob] = useState(null)
   const inputRef = useRef(null)
@@ -95,6 +96,7 @@ export default function PhotoGuess({ photo, onPhoto, onCategory }) {
             <button type="button" onClick={open} className={`${textAction} mt-2 text-[14px]`}>
               Ganti foto
             </button>
+            <PhotoHint issue={hint} className="mt-2" />
           </div>
           <button
             type="button"

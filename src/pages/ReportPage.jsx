@@ -19,6 +19,8 @@ import DepthMeter from '../components/DepthMeter.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
 import ShareActions from '../components/ShareActions.jsx'
 import PhotoGuess from '../components/PhotoGuess.jsx'
+import PhotoHint from '../components/PhotoHint.jsx'
+import Dictate from '../components/Dictate.jsx'
 
 const MIN_SCAN_MS = 1400 // animasi sonar minimal terlihat sekian lama
 const PULSE_MS = 1400
@@ -69,6 +71,23 @@ export default function ReportPage() {
   useEffect(() => {
     locate()
   }, [locate])
+
+  // Saran kualitas foto (gelap / terang / buram), dihitung sekali per foto di perangkat warga.
+  const [quality, setQuality] = useState(null)
+  useEffect(() => {
+    if (!photo) return
+    let alive = true
+    import('../lib/photo-check.js')
+      .then(({ checkPhoto }) => checkPhoto(photo))
+      .then((issue) => alive && setQuality({ file: photo, issue }))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [photo])
+  // Foto lampu jalan mati wajar diambil malam hari: jangan minta foto yang lebih terang.
+  const photoIssue =
+    quality?.file === photo && !(quality.issue === 'gelap' && category === 'penerangan') ? quality.issue : null
 
   // Setiap kali titik atau kategori berubah, Sonar memindai ulang radius 100 m.
   useEffect(() => {
@@ -222,7 +241,8 @@ export default function ReportPage() {
               Apa yang rusak?
             </h2>
             <div data-reveal="up" style={{ '--d': '300ms' }}>
-              <PhotoGuess photo={photo} onPhoto={changePhoto} onCategory={chooseCategory} />
+              {/* Saat formulir terbuka, saran foto cukup tampil sekali: di formulir, dekat tombol kirim. */}
+              <PhotoGuess photo={photo} onPhoto={changePhoto} onCategory={chooseCategory} hint={phase === 'form' ? null : photoIssue} />
             </div>
             {!photo && (
               <p data-reveal="up" style={{ '--d': '330ms' }} className="mt-4 text-[14px] text-ink-2">
@@ -285,6 +305,7 @@ export default function ReportPage() {
                 category={category}
                 photo={photo}
                 onPhoto={changePhoto}
+                photoIssue={photoIssue}
                 firstHere={scan.results.length === 0}
                 onDone={(res) => {
                   setDone(res)
@@ -479,8 +500,10 @@ function DecidePanel({ results, category, onSupported, onContinue }) {
 
 /* ---------- Panel: formulir foto & keterangan ---------- */
 
-function ReportForm({ pin, category, photo, onPhoto, firstHere, onDone }) {
+function ReportForm({ pin, category, photo, onPhoto, photoIssue, firstHere, onDone }) {
   const [description, setDescription] = useState('')
+  const [interim, setInterim] = useState('') // teks dikte yang belum final
+  const addSpoken = (text) => setDescription((d) => (d.trim() ? `${d.trimEnd()} ${text}` : text).slice(0, 500))
   const [busy, setBusy] = useState(false)
   const [stage, setStage] = useState('')
   const [error, setError] = useState(null)
@@ -515,12 +538,16 @@ function ReportForm({ pin, category, photo, onPhoto, firstHere, onDone }) {
         </p>
       )}
       <form onSubmit={submit} className="space-y-4">
-        <PhotoField file={photo} onChange={onPhoto} />
-        <label className="block">
-          <span className="text-[15px] font-semibold">
-            Keterangan <span className="font-normal text-ink-2">(opsional)</span>
-          </span>
+        <PhotoField file={photo} onChange={onPhoto} issue={photoIssue} />
+        <div>
+          <div className="flex items-start justify-between gap-3">
+            <label htmlFor="keterangan" className="text-[15px] font-semibold">
+              Keterangan <span className="font-normal text-ink-2">(opsional)</span>
+            </label>
+            <Dictate onText={addSpoken} onInterim={setInterim} />
+          </div>
           <textarea
+            id="keterangan"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             maxLength={500}
@@ -528,8 +555,13 @@ function ReportForm({ pin, category, photo, onPhoto, firstHere, onDone }) {
             placeholder="Contoh: lubang ±50 cm di lajur kiri, sering bikin motor oleng saat hujan."
             className={`${inputClass} mt-2 resize-y py-2.5`}
           />
-          <span className="mt-1 block text-right text-[13px] text-ink-2 tabular-nums">{description.length}/500</span>
-        </label>
+          <div className="mt-1 flex justify-between gap-3 text-[13px] text-ink-2">
+            <span className="min-w-0 italic" aria-live="polite">
+              {interim && `“${interim}…”`}
+            </span>
+            <span className="shrink-0 tabular-nums">{description.length}/500</span>
+          </div>
+        </div>
         {error && <ErrorNote error={error} />}
         <Button type="submit" size="lg" className="w-full" loading={busy} disabled={!photo}>
           {busy ? stage : 'Kirim laporan'}
@@ -540,7 +572,7 @@ function ReportForm({ pin, category, photo, onPhoto, firstHere, onDone }) {
   )
 }
 
-function PhotoField({ file, onChange }) {
+function PhotoField({ file, onChange, issue = null }) {
   const [url, setUrl] = useState(null)
   useEffect(() => {
     if (!file) {
@@ -580,6 +612,7 @@ function PhotoField({ file, onChange }) {
           <input type="file" accept="image/*" className="sr-only" onChange={(e) => onChange(e.target.files?.[0] ?? null)} />
         </label>
       )}
+      {url && <PhotoHint issue={issue} className="mt-2" />}
     </div>
   )
 }

@@ -26,6 +26,7 @@ import { CodeChip, SimTag, ZoneBadge } from '../components/badges.jsx'
 import DepthMeter from '../components/DepthMeter.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
 import ShareActions from '../components/ShareActions.jsx'
+import Dictate from '../components/Dictate.jsx'
 
 export default function DetailPage() {
   const { code } = useParams()
@@ -427,6 +428,9 @@ function ReopenBox({ report, onDone }) {
       </p>
       {open ? (
         <form onSubmit={submit} className="mt-4 space-y-3">
+          <div className="flex justify-end">
+            <Dictate onText={(t) => setNote((n) => (n.trim() ? `${n.trimEnd()} ${t}` : t).slice(0, 500))} />
+          </div>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
