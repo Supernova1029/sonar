@@ -8,6 +8,15 @@ import { ZONES, zoneIndex, zoneOf, formatDepth } from './depth.js'
 export const DEFAULT_CENTER = [-7.0525, 110.4378]
 export const SCAN_RADIUS = 100 // meter
 
+// Jarak dua titik di permukaan bumi (meter), rumus haversine.
+export function distanceMeters(a, b) {
+  const rad = (x) => (x * Math.PI) / 180
+  const dLat = rad(b.lat - a.lat)
+  const dLng = rad(b.lng - a.lng)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2
+  return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(h)))
+}
+
 // Tile resmi OpenStreetMap: gratis tanpa API key (wajib mencantumkan atribusi).
 // Warnanya diredam lewat CSS (.sonar-tiles) supaya pin kedalaman tetap menonjol.
 export function BaseTiles() {

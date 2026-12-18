@@ -1,13 +1,13 @@
 import { Link } from 'react-router'
-import { ChevronRight, Users } from 'lucide-react'
+import { ChevronRight, Navigation, Users } from 'lucide-react'
 import ReportPhoto from './ReportPhoto.jsx'
 import { ZoneBadge } from './badges.jsx'
 import { StatusBadge } from '../lib/status.jsx'
-import { timeAgo } from '../lib/format.js'
+import { formatDistance, timeAgo } from '../lib/format.js'
 
 // Satu baris laporan. Dengan onSelect: klik memilih laporan di peta.
 // Tanpa onSelect: klik langsung membuka halaman detail.
-export default function ReportListItem({ report: r, active = false, onSelect }) {
+export default function ReportListItem({ report: r, active = false, onSelect, distance = null }) {
   const href = `/laporan/${r.code}`
   const hit = (className, children, label) =>
     onSelect ? (
@@ -43,6 +43,12 @@ export default function ReportListItem({ report: r, active = false, onSelect }) 
             {1 + r.support_count} warga
           </span>
           <span className="text-[13px] text-ink-2">{timeAgo(r.created_at)}</span>
+          {distance != null && (
+            <span className="inline-flex items-center gap-1 text-[13px] font-semibold text-ink" title="Jarak dari lokasimu">
+              <Navigation className="size-3.5 text-sonar-300" aria-hidden="true" />
+              {formatDistance(distance)}
+            </span>
+          )}
         </div>
       </div>
       <Link

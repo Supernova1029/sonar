@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import L from 'leaflet'
 import { MapContainer, Marker, Popup, ZoomControl, useMap } from 'react-leaflet'
-import { Radar } from 'lucide-react'
+import { LoaderCircle, LocateFixed, Radar, Search } from 'lucide-react'
 import { fetchFeed } from '../lib/api.js'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { prefersReducedMotion } from '../lib/motion.js'
-import { BaseTiles, DEFAULT_CENTER, pinIcon, ZoneLegend } from '../lib/map.jsx'
+import { BaseTiles, DEFAULT_CENTER, distanceMeters, meIcon, pinIcon, ZoneLegend } from '../lib/map.jsx'
 import { CATEGORIES } from '../lib/categories.jsx'
 import { StatusBadge } from '../lib/status.jsx'
 import { timeAgo } from '../lib/format.js'
@@ -76,22 +76,77 @@ function FlyTo({ report }) {
   return null
 }
 
+// Sekali saat lokasi warga didapat: peta pindah ke sana.
+function FlyToMe({ me }) {
+  const map = useMap()
+  useEffect(() => {
+    if (me) map.flyTo([me.lat, me.lng], Math.max(map.getZoom(), 16), { duration: 0.6 })
+  }, [me, map])
+  return null
+}
+
+// Cocok bila setiap kata pencarian ada di kode, jenis, atau keterangan laporan.
+function matches(r, words) {
+  if (!words.length) return true
+  const hay = `${r.code} ${r.code.replace(/^SNR-/, '')} ${r.category_label} ${r.description ?? ''}`.toLowerCase()
+  return words.every((w) => hay.includes(w))
+}
+
 export default function MapPage() {
   const { data, error, loading, reload } = useAsync(fetchFeed, [])
   useRealtimeReports(() => reload(true))
   const [filter, setFilter] = useState('aktif')
   const [category, setCategory] = useState('semua')
   const [selectedId, setSelectedId] = useState(null)
+  const [query, setQuery] = useState('')
+  const [me, setMe] = useState(null) // lokasi warga, hanya bila diminta lewat tombol Terdekat
+  const [near, setNear] = useState(false)
+  const [locating, setLocating] = useState(false)
+  const [geoError, setGeoError] = useState(null)
 
   const reports = useMemo(() => {
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean)
     const rows = (data ?? []).filter(
       (r) =>
         (filter === 'semua' || (filter === 'aktif' ? r.status !== 'selesai' : r.status === 'selesai')) &&
-        (category === 'semua' || r.category === category),
+        (category === 'semua' || r.category === category) &&
+        matches(r, words),
     )
-    if (filter === 'selesai') rows.sort((a, b) => new Date(b.resolved_at) - new Date(a.resolved_at))
+    if (near && me) {
+      const d = new Map(rows.map((r) => [r.id, distanceMeters(me, r)]))
+      rows.sort((a, b) => d.get(a.id) - d.get(b.id))
+    } else if (filter === 'selesai') rows.sort((a, b) => new Date(b.resolved_at) - new Date(a.resolved_at))
     return rows
-  }, [data, filter, category])
+  }, [data, filter, category, query, near, me])
+
+  function toggleNear() {
+    if (near) {
+      setNear(false)
+      return
+    }
+    if (me) {
+      setNear(true)
+      return
+    }
+    if (!('geolocation' in navigator)) {
+      setGeoError('Browser ini tidak bisa membaca lokasi.')
+      return
+    }
+    setLocating(true)
+    setGeoError(null)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false)
+        setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude })
+        setNear(true)
+      },
+      () => {
+        setLocating(false)
+        setGeoError('Lokasimu tidak bisa dibaca. Izinkan akses lokasi di browser, lalu coba lagi.')
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    )
+  }
 
   const selected = reports.find((r) => r.id === selectedId) ?? null
   const hasDemo = (data ?? []).some((r) => r.is_demo)
@@ -114,7 +169,9 @@ export default function MapPage() {
               </Popup>
             </Marker>
           ))}
+          {me && <Marker position={[me.lat, me.lng]} icon={meIcon} title="Lokasimu" zIndexOffset={2000} />}
           <FlyTo report={selected} />
+          <FlyToMe me={me} />
           {/* Sesudah pin: efek ini berjalan setelah semua pin pertama sudah ada di peta */}
           {!loading && !error && <SonarSweep />}
         </MapContainer>
@@ -130,7 +187,7 @@ export default function MapPage() {
               Laporan warga
             </h1>
             <span data-reveal="up" style={{ '--d': '150ms' }} className="text-[14px] text-ink-2">
-              {reports.length} laporan, terdalam di atas
+              {reports.length} laporan, {near && me ? 'terdekat' : filter === 'selesai' ? 'terbaru' : 'terdalam'} di atas
             </span>
           </div>
           <div
@@ -165,6 +222,39 @@ export default function MapPage() {
               ))}
             </select>
           </label>
+          <div data-reveal="up" style={{ '--d': '340ms' }} className="flex gap-2">
+            <label className="relative min-w-0 flex-1">
+              <span className="sr-only">Cari laporan</span>
+              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-ink-2" aria-hidden="true" />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Cari kode atau kata"
+                className={`${inputClass} h-10 pl-9`}
+              />
+            </label>
+            <button
+              type="button"
+              onClick={toggleNear}
+              aria-pressed={near}
+              className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md border px-3 text-[14px] font-semibold transition-colors ${
+                near ? 'border-ink bg-ink text-deep-900' : 'border-ink/25 text-ink hover:border-ink/70'
+              }`}
+            >
+              {locating ? (
+                <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <LocateFixed className="size-4" aria-hidden="true" />
+              )}
+              Terdekat
+            </button>
+          </div>
+          {geoError && (
+            <p className="text-[13px] text-danger" role="alert">
+              {geoError}
+            </p>
+          )}
           {hasDemo && (
             <p className="flex items-center gap-2 text-[13px] text-ink-2">
               <SimTag /> Peta ini memuat data simulasi untuk demo.
@@ -182,10 +272,15 @@ export default function MapPage() {
             <EmptyState icon={Radar} title="Tidak ada laporan" text="Tidak ada laporan yang cocok dengan filter ini." />
           ) : (
             // Kunci mengikuti filter: setiap ganti filter, daftar baru naik bergantian lagi.
-            <ul key={`${filter}|${category}`} data-reveal="list" className="divide-y divide-line">
+            <ul key={`${filter}|${category}|${near}`} data-reveal="list" className="divide-y divide-line">
               {reports.map((r) => (
                 <li key={r.id}>
-                  <ReportListItem report={r} active={r.id === selectedId} onSelect={() => setSelectedId(r.id)} />
+                  <ReportListItem
+                    report={r}
+                    active={r.id === selectedId}
+                    onSelect={() => setSelectedId(r.id)}
+                    distance={me ? distanceMeters(me, r) : null}
+                  />
                 </li>
               ))}
             </ul>
