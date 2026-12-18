@@ -11,6 +11,7 @@ import { ZONES, formatDepth, zoneOf } from '../lib/depth.js'
 import { countDays, formatDays, nf, timeAgo } from '../lib/format.js'
 import { Button, CountUp, ErrorNote, SonarLoader } from '../components/ui.jsx'
 import { SimTag } from '../components/badges.jsx'
+import BacklogChart, { weeklyBacklog } from '../components/BacklogChart.jsx'
 
 // Satu seri → satu warna netral. Biru laut dipakai khusus untuk kedalaman.
 const BAR_COLOR = '#a9bccb'
@@ -43,7 +44,17 @@ function computeStats(rows) {
     deepest: [...active].sort((a, b) => b.depth_m - a.depth_m).slice(0, 5),
     recent: [...done].sort((a, b) => new Date(b.resolved_at) - new Date(a.resolved_at)).slice(0, 5),
     hasDemo: rows.some((r) => r.is_demo),
+    trend: weeklyBacklog(rows),
   }
+}
+
+function trendTitle(points) {
+  const first = points[0].open
+  const last = points[points.length - 1].open
+  const weeks = points.length - 1
+  if (last > first) return `Tunggakan naik ${nf.format(last - first)} laporan dalam ${weeks} minggu`
+  if (last < first) return `Tunggakan turun ${nf.format(first - last)} laporan dalam ${weeks} minggu`
+  return `Tunggakan tetap ${nf.format(last)} laporan dalam ${weeks} minggu`
 }
 
 export default function StatsPage() {
@@ -90,6 +101,17 @@ export default function StatsPage() {
             <Figure value={<CountUp value={s.done} />} label="selesai dengan foto bukti" />
             <Figure value={<CountUp value={s.supports} />} label="dukungan warga, pengganti laporan dobel" />
           </dl>
+
+          <section className="mt-16">
+            <h2 data-reveal="title" className="text-[28px] leading-[1.1] font-bold md:text-[32px]">
+              {trendTitle(s.trend)}
+            </h2>
+            <p data-reveal="up" style={{ '--d': '120ms' }} className="mt-2 max-w-[44rem] text-[16px] text-ink-2">
+              Laporan yang belum selesai di akhir tiap minggu. Arahkan kursor atau ketuk grafik untuk melihat laporan masuk dan
+              selesai pada minggu itu.
+            </p>
+            <BacklogChart points={s.trend} />
+          </section>
 
           <div className="mt-16 grid gap-x-16 gap-y-14 lg:grid-cols-2">
             <section>
