@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import L from 'leaflet'
 import { Circle, MapContainer, Marker } from 'react-leaflet'
@@ -26,6 +26,10 @@ export default function DetailPage() {
     return { report, events, relation: relations.get(report.id) ?? null }
   }, [code])
   useRealtimeReports(() => reload(true))
+  const label = data?.report?.category_label
+  useEffect(() => {
+    if (label) document.title = `${label} (${code.toUpperCase()}) · Sonar`
+  }, [label, code])
   // Kedalaman sebelum warga menekan Dukung, untuk menunjukkan "+N m dari dukunganmu".
   const [boostFrom, setBoostFrom] = useState(null)
 
