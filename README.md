@@ -1,140 +1,108 @@
-# Sonar — Laporan warga yang tidak tenggelam
+# Sonar
 
-Sonar adalah aplikasi web untuk melaporkan fasilitas umum yang rusak (jalan berlubang, lampu jalan mati, saluran
-tersumbat, dan lainnya) sekaligus **mencegah laporan dobel** dan **memastikan laporan lama tidak terlupakan**.
+Aplikasi web untuk melaporkan fasilitas umum yang rusak: jalan berlubang, lampu jalan mati, got mampet, dan
+sejenisnya. Dibuat untuk Web Application Competition Techcomfest 2027 (sub-tema Smart Governance & Public Service).
 
-> **Sub-tema 1 — Smart Governance & Public Service** · SDG 16 (target 16.6, 16.7, 16.10)
-> Karya untuk Web Application Competition Techcomfest 2027 — *Champions of the Deep*.
+Demo: https://sonar-murex-three.vercel.app
 
-- **Aplikasi:** https://sonar-murex-three.vercel.app
-- **Akun demo petugas:** `petugas@sonar.test` / `SonarDemo2027!`
-- Laporan di peta adalah **data simulasi** untuk demo (ditandai "Data simulasi"). Fotonya foto ilustrasi
-  berlisensi bebas, lihat [kredit foto](#kredit-foto-data-simulasi).
+Akun petugas untuk mencoba halaman petugas: `petugas@sonar.test` / `SonarDemo2027!`
 
-## Tangkapan layar
+Laporan yang ada di peta adalah data simulasi di sekitar Tembalang, Semarang, supaya aplikasinya tidak kosong
+saat dicoba.
 
-![Beranda Sonar: laporan yang belum ditangani digambarkan sebagai pelampung yang tenggelam di penampang laut](docs/layar/beranda.webp)
+![Beranda Sonar](docs/layar/beranda.webp)
 
-*Beranda: setiap laporan yang belum ditangani adalah pelampung. Makin lama dibiarkan dan makin banyak warga yang
-mendukung, makin dalam tenggelamnya.*
+## Latar belakang
 
-![Peta laporan dengan daftar yang diurutkan dari laporan terdalam](docs/layar/peta.webp)
+Ada tiga hal yang sering terjadi dengan aduan kerusakan fasilitas umum:
 
-*Peta laporan: daftar diurutkan dari yang terdalam, dan warna penanda mengikuti zona kedalaman.*
+- pelapor tidak tahu laporannya sampai mana,
+- satu kerusakan dilaporkan berkali-kali oleh orang berbeda,
+- laporan lama tertimbun laporan baru lalu terlupakan.
 
-| Tebak kategori dari foto | Kedalaman di halaman laporan |
+Sonar mencoba menjawab ketiganya. Sebelum laporan dikirim, aplikasi mengecek apakah sudah ada laporan serupa dalam
+radius 100 m. Kalau ada, warga cukup menekan "Dukung" pada laporan itu. Setiap laporan juga punya "kedalaman" yang
+terus bertambah selama belum ditangani, dan antrean petugas diurutkan dari laporan yang paling dalam. Jadi laporan
+yang lama dibiarkan justru naik ke atas antrean, bukan tenggelam.
+
+## Yang bisa dilakukan
+
+Warga:
+
+- melapor dengan foto, kategori, dan titik di peta, tanpa perlu membuat akun
+- mendapat saran kategori dari foto (AI yang berjalan di browser), plus peringatan kalau foto terlalu gelap atau buram
+- mengisi keterangan dengan suara
+- mendukung laporan yang sudah ada, atau membuka kembali laporan yang ditandai selesai padahal belum beres
+- memantau status laporan (Diterima, Diproses, Selesai) lewat kode lacak, dan dapat pemberitahuan saat statusnya berubah
+- memindahkan daftar laporannya ke HP lain lewat QR
+- membagikan laporan ke WhatsApp, atau mencetak poster QR untuk ditempel di lokasi
+
+Peta dan statistik:
+
+- mencari laporan, mengurutkan dari yang terdekat, dan melihat lapisan zona rawan
+- halaman Pantau berisi rata-rata waktu penanganan, grafik laporan yang belum selesai per minggu, dan data per kategori
+- semua laporan bisa diunduh sebagai CSV atau GeoJSON
+
+Petugas:
+
+- antrean laporan, diurutkan dari yang paling dalam
+- mengubah status; status Selesai hanya bisa disimpan bersama foto bukti perbaikan
+- mengunduh antrean sebagai CSV
+
+| Saran kategori dari foto | Halaman laporan |
 | :---: | :---: |
-| <img src="docs/layar/tebak-foto.webp" width="300" alt="AI di perangkat menebak foto sebagai Jalan rusak / berlubang dengan yakin 87% dan langsung memilih kategorinya"> | <img src="docs/layar/detail.webp" width="300" alt="Halaman laporan: kedalaman 10.113 m di Zona Abisal, prioritas 1 dari 4, beserta rincian penyebabnya"> |
+| <img src="docs/layar/tebak-foto.webp" width="300" alt="Saran kategori dari foto"> | <img src="docs/layar/detail.webp" width="300" alt="Halaman detail laporan"> |
 
 <sub>Foto contoh jalan berlubang: Mallikarjunasj, Wikimedia Commons, CC0.</sub>
 
-## Masalah
-
-1. Warga melapor tanpa tahu apakah laporannya ditindaklanjuti.
-2. Satu kerusakan dilaporkan berkali-kali, sehingga petugas sibuk memilah laporan dobel.
-3. Di kanal aduan biasa, laporan lama tertimbun laporan baru dan makin tidak terlihat.
-
-## Fitur
-
-| Fitur | Keterangan |
-| --- | --- |
-| **Lapor** | Foto, kategori, dan titik di peta. Tanpa membuat akun (sesi anonim). |
-| **Deteksi Sonar** ⭐ | Sebelum laporan dikirim, Sonar memindai radius 100 m. Jika kerusakan yang sama sudah dilaporkan, warga cukup menekan **Dukung**: satu laporan dobel tercegah. |
-| **Indikator kedalaman** ⭐ | Makin lama dibiarkan dan makin banyak didukung, laporan makin "dalam" dan naik prioritasnya. Antrean petugas diurutkan dari yang terdalam. |
-| **Pantau publik** | Status Diterima → Diproses → Selesai, foto bukti sebelum/sesudah, riwayat penanganan, dan statistik rata-rata waktu penanganan. |
-| **Halaman petugas** | Login petugas untuk memproses laporan. Status Selesai **wajib** disertai foto bukti. |
-| **Buka kembali** | Pelapor/pendukung bisa membuka kembali laporan yang ditandai Selesai padahal belum beres. |
-| **Kode lacak** | Setiap laporan punya kode (mis. `SNR-7K2QP`) untuk dipantau dari perangkat mana pun. |
-| **Tebak dari foto (AI)** ⭐ | Warga cukup memotret: AI di browser menebak kategori kerusakannya. Tanpa server AI dan tanpa biaya, foto tidak dikirim ke mana pun sebelum laporan dikirim. Kalau AI ragu, Sonar memberi dua saran, bukan memaksakan tebakan. |
-| **Kabar status** | Saat status laporan yang dikirim, didukung, atau dipantau berubah, muncul pemberitahuan di layar (dan notifikasi perangkat bila diizinkan). Pelapor juga dikabari saat warga lain mendukung laporannya. |
-| **Pantau & pindah perangkat** | Laporan warga lain bisa dipantau tanpa harus mendukung. Laporanku bisa dibuka di HP lain lewat kode QR atau tautan, tetap tanpa akun. |
-| **Bagikan** | Kirim laporan ke WhatsApp atau salin tautannya, lengkap dengan pratinjau tautan (Open Graph), agar tetangga ikut mendukung. |
-| **Posisi di antrean** | Halaman laporan menunjukkan urutannya di antrean petugas (mis. ke-5 dari 36), berapa hari lagi masuk zona berikutnya, dan laporan aktif lain dalam radius 100 m. |
-| **Poster QR di lokasi** | Unduh atau cetak poster A4 berkode QR untuk ditempel di lokasi kerusakan. Warga yang memindainya langsung tiba di laporan itu dan bisa menekan **Dukung**. |
-| **Peta: cari, terdekat, zona rawan** | Cari laporan lewat kode atau kata, urutkan dari yang terdekat dengan lokasimu, dan lihat lapisan **Zona rawan**: petak ±275 m diwarnai menurut total kedalaman laporannya. |
-| **Saran foto & dikte suara** | Sonar memberi tahu jika foto terlalu gelap, terlalu terang, atau buram (dihitung di browser). Keterangan bisa didiktekan dengan suara dalam Bahasa Indonesia. |
-| **Grafik tunggakan** | Halaman Pantau menampilkan jumlah laporan yang belum selesai di akhir tiap minggu, beserta jumlah yang masuk dan selesai. |
-| **Data terbuka** | Semua laporan bisa diunduh sebagai CSV atau GeoJSON (SDG 16.10, akses publik terhadap informasi). Petugas bisa mengunduh antreannya sebagai CSV. |
-| **Mode tenang** | Satu tombol untuk mematikan animasi laut, ikan, dan efek muncul, bagi yang mudah pusing atau memakai HP lambat. Pilihannya tersimpan. |
-
-### Rumus kedalaman
+## Cara menghitung kedalaman
 
 ```
-kedalaman = bobot kategori × (100 m × hari dibiarkan + 400 m × ln(1 + dukungan))
+kedalaman = bobot kategori × (100 m × hari belum ditangani + 400 m × ln(1 + jumlah dukungan))
 ```
 
-- Setiap hari dibiarkan, laporan tenggelam 100 m.
-- Dukungan bersifat **logaritmik**, supaya laporan dari daerah sepi tidak kalah oleh laporan yang viral.
-- Kategori berbahaya (jalan berlubang, kabel, pohon) berbobot 1,5; saluran air, lampu jalan, dan sampah 1,2; lainnya 1,0.
-- Zona: **Cahaya** (< 200 m) → **Senja** (< 1.000 m) → **Tengah Malam** (< 4.000 m) → **Abisal** (≥ 4.000 m).
+Setiap hari laporan bertambah dalam 100 m. Dukungan dihitung dengan logaritma supaya laporan dari daerah yang sepi
+tidak kalah jauh dari laporan yang ramai dibagikan. Kategori yang berbahaya (jalan, kabel, pohon tumbang) diberi
+bobot 1,5; saluran air, lampu, dan sampah 1,2; sisanya 1,0. Nilainya dihitung di database saat data dibaca (view
+`report_feed`), jadi tidak perlu cron.
 
-Kedalaman dihitung di database saat dibaca (view `report_feed`), jadi selalu terbaru tanpa cron.
+Zona kedalaman: Cahaya (< 200 m), Senja (< 1.000 m), Tengah Malam (< 4.000 m), Abisal (≥ 4.000 m).
 
-### Cara kerja tebak dari foto
+## Saran kategori dari foto
 
-1. Foto diperkecil dan dipotong menjadi 256 × 256 piksel di browser.
-2. Model gambar **MobileCLIP-S0** mengubahnya menjadi vektor 512 angka. Model berjalan dengan ONNX Runtime Web di
-   Web Worker (animasi tetap mulus), diunduh sekali (±23 MB) lalu disimpan di cache browser. Tebakan berikutnya
-   selesai dalam ±0,4 detik.
-3. Vektor itu dibandingkan dengan vektor 46 deskripsi kategori yang dihitung sekali di komputer pengembang
-   (`scripts/ai-teks.mjs` → `src/lib/ai-teks.json`), termasuk deskripsi "bukan foto kerusakan". Peluang ≥ 60%:
-   kategori dipilih otomatis dan ditandai **AI**. Di bawah itu, Sonar menawarkan dua saran.
+Model yang dipakai adalah MobileCLIP-S0, dijalankan dengan ONNX Runtime Web di dalam Web Worker. Model diunduh
+sekali (sekitar 23 MB) lalu disimpan di cache browser. Foto diubah menjadi vektor, lalu dibandingkan dengan vektor
+deskripsi tiap kategori yang sudah dihitung sebelumnya (`scripts/ai-teks.mjs`). Kalau yakin di atas 60%, kategori
+langsung dipilih. Kalau tidak, aplikasi hanya memberi dua saran. Foto tidak dikirim ke server mana pun sampai
+laporan benar-benar dikirim.
 
-Model dipakai dalam presisi fp16 (hasilnya identik dengan fp32, ukurannya setengah). Versi int8 sengaja tidak
-dipakai: pada model ini hasilnya rusak (kemiripan dengan fp32 hanya 0,05–0,39).
-
-Uji awal (kecil) pada 8 foto kerusakan dari Wikimedia Commons, satu per kategori dan dua untuk saluran air, serta
-27 gambar bukan kerusakan:
-
-- 7 foto langsung dipilih dengan benar.
-- 1 foto (got penuh sampah) diberi dua saran, dan jawaban yang benar ada di antaranya.
-- Tidak ada gambar bukan kerusakan yang dipaksa masuk kategori.
+Saya memakai versi fp16. Versi int8 sempat dicoba, tetapi hasilnya kacau untuk model ini.
 
 ## Teknologi
 
-- **Frontend:** React 19, Vite, Tailwind CSS 4, React Router, Leaflet + OpenStreetMap (peta), lucide-react (ikon)
-- **Backend:** Supabase — PostgreSQL + **PostGIS** (pencarian radius `ST_DWithin`), Auth (sesi anonim & login petugas), Storage (foto), Realtime
-- **AI di browser:** ONNX Runtime Web + MobileCLIP-S0 (Apple, konversi ONNX `Xenova/mobileclip_s0`, diunduh dari
-  Hugging Face; lisensi Apple ML Research, dipakai non-komersial untuk lomba)
-- **Hosting:** Vercel
+- React 19, Vite, Tailwind CSS 4, React Router
+- Leaflet dengan peta OpenStreetMap
+- Supabase: PostgreSQL + PostGIS (pencarian radius dengan `ST_DWithin`), Auth, Storage, Realtime
+- ONNX Runtime Web + MobileCLIP-S0 (model dari Apple, versi ONNX `Xenova/mobileclip_s0`, lisensi Apple ML Research)
+- Hosting di Vercel
 
-## Keamanan & privasi
+## Keamanan dan privasi
 
-- **Row Level Security** aktif di semua tabel. Browser hanya bisa membaca data publik.
-- Semua penulisan lewat fungsi database (`create_report`, `support_report`, `update_status`, `reopen_report`)
-  yang memeriksa sesi, hak akses, dan validasi di server: batas 5 laporan per 10 menit, lokasi harus di Indonesia,
-  dan foto harus berada di folder milik pengunggah.
-- Satu perangkat hanya bisa mendukung satu laporan sekali (primary key `report_id + user_id`).
-- Identitas pelapor disimpan terpisah (`report_owners`) dan tidak pernah dibuka ke publik.
-- Foto dikompres di browser lewat canvas, sehingga **metadata EXIF termasuk lokasi GPS** pengirim ikut terhapus.
-- Tebakan AI dan pemeriksaan kualitas foto dihitung di perangkat warga. Tidak ada foto yang dikirim ke server mana pun sebelum laporan dikirim.
-- Lokasi warga untuk urutan "Terdekat" hanya diminta saat tombolnya ditekan dan tidak pernah dikirim ke server.
-- Data terbuka tidak memuat identitas pelapor. Keterangan yang diawali `= + - @` diberi tanda kutip agar tidak dijalankan sebagai rumus di Excel.
+- Row Level Security aktif di semua tabel. Penulisan data hanya lewat fungsi database (`create_report`,
+  `support_report`, `update_status`, `reopen_report`) yang mengecek sesi dan hak akses.
+- Ada batas 5 laporan per 10 menit, dan lokasi laporan harus berada di Indonesia.
+- Satu perangkat hanya bisa mendukung satu laporan sekali.
+- Identitas pelapor disimpan di tabel terpisah dan tidak ikut dibaca publik, termasuk di data yang bisa diunduh.
+- Foto dikompres ulang di browser, sehingga data EXIF (termasuk lokasi GPS) ikut terhapus.
+- Lokasi pengguna untuk fitur "Terdekat" hanya dipakai di browser dan tidak dikirim ke server.
 
-## Struktur
+## Menjalankan di komputer sendiri
 
-```
-src/
-  pages/        Beranda, Peta, Lapor (Sonar), Detail, Pantau, Laporanku, Petugas
-  components/   Komponen UI (pengukur kedalaman, badge, foto, radar, tebak dari foto, kabar status,
-                grafik tunggakan, zona rawan, dikte suara)
-  lib/          Klien Supabase, API, rumus kedalaman, peta, kompresi & cek kualitas foto, AI (worker + vektor teks),
-                poster QR, data terbuka (CSV/GeoJSON), mode tenang
-scripts/
-  ai-teks.mjs   Menghitung vektor teks kategori untuk AI (sekali saja)
-supabase/
-  setup.sql     Skema, RLS, fungsi, storage, realtime
-  seed.sql      Data simulasi demo (Tembalang, Semarang), fotonya di public/seed/
-docs/layar/     Tangkapan layar untuk README
-```
-
-## Menjalankan secara lokal
-
-1. Buat project di [Supabase](https://supabase.com), lalu aktifkan **Authentication → Sign In / Providers →
-   Allow anonymous sign-ins**.
-2. Buat user petugas di **Authentication → Users → Add user** (`petugas@sonar.test`, centang *Auto Confirm*).
-3. Jalankan `supabase/setup.sql`, lalu `supabase/seed.sql` di **SQL Editor**.
-4. Salin `.env.example` menjadi `.env.local` dan isi URL serta anon/publishable key.
+1. Buat project di [Supabase](https://supabase.com), lalu aktifkan Authentication → Sign In / Providers →
+   Allow anonymous sign-ins.
+2. Buat user petugas di Authentication → Users → Add user (`petugas@sonar.test`, centang Auto Confirm).
+3. Jalankan `supabase/setup.sql`, lalu `supabase/seed.sql` di SQL Editor.
+4. Salin `.env.example` menjadi `.env.local`, lalu isi URL dan anon key Supabase.
 5. Jalankan:
 
 ```bash
@@ -142,10 +110,10 @@ npm install
 npm run dev
 ```
 
-## Kredit foto data simulasi
+## Kredit foto
 
-Foto pada laporan simulasi adalah **foto ilustrasi** dari Wikimedia Commons, bukan foto lokasi sebenarnya di Tembalang.
-Semuanya dipotong ke 4:3 dan dikompres ke WebP (`public/seed/`). Halaman detail laporan juga mencantumkan kreditnya.
+Foto di laporan simulasi diambil dari Wikimedia Commons, jadi bukan foto lokasi asli di Tembalang. Fotonya saya
+potong ke 4:3 dan simpan sebagai WebP di `public/seed/`. Kreditnya juga tampil di halaman detail laporan.
 
 | Berkas | Pembuat | Lisensi |
 | --- | --- | --- |
