@@ -10,6 +10,23 @@ tersumbat, dan lainnya) sekaligus **mencegah laporan dobel** dan **memastikan la
 - **Akun demo petugas:** `petugas@sonar.test` / `SonarDemo2027!`
 - Laporan di peta adalah **data simulasi** untuk demo (ditandai "Data simulasi").
 
+## Tangkapan layar
+
+![Beranda Sonar: laporan yang belum ditangani digambarkan sebagai pelampung yang tenggelam di penampang laut](docs/layar/beranda.webp)
+
+*Beranda: setiap laporan yang belum ditangani adalah pelampung. Makin lama dibiarkan dan makin banyak warga yang
+mendukung, makin dalam tenggelamnya.*
+
+![Peta laporan dengan daftar yang diurutkan dari laporan terdalam](docs/layar/peta.webp)
+
+*Peta laporan: daftar diurutkan dari yang terdalam, dan warna penanda mengikuti zona kedalaman.*
+
+| Tebak kategori dari foto | Kedalaman di halaman laporan |
+| :---: | :---: |
+| <img src="docs/layar/tebak-foto.webp" width="300" alt="AI di perangkat menebak foto sebagai Jalan rusak / berlubang dengan yakin 87% dan langsung memilih kategorinya"> | <img src="docs/layar/detail.webp" width="300" alt="Halaman laporan: kedalaman 10.113 m di Zona Abisal, prioritas 1 dari 4, beserta rincian penyebabnya"> |
+
+<sub>Foto contoh jalan berlubang: Mallikarjunasj, Wikimedia Commons, CC0.</sub>
+
 ## Masalah
 
 1. Warga melapor tanpa tahu apakah laporannya ditindaklanjuti.
@@ -96,6 +113,7 @@ scripts/
 supabase/
   setup.sql     Skema, RLS, fungsi, storage, realtime
   seed.sql      Data simulasi demo (Tembalang, Semarang)
+docs/layar/     Tangkapan layar untuk README
 ```
 
 ## Menjalankan secara lokal
