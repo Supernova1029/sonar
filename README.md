@@ -51,12 +51,19 @@ Kedalaman dihitung di database saat dibaca (view `report_feed`), jadi selalu ter
 2. Model gambar **MobileCLIP-S0** mengubahnya menjadi vektor 512 angka. Model berjalan dengan ONNX Runtime Web di
    Web Worker (animasi tetap mulus), diunduh sekali (±23 MB) lalu disimpan di cache browser. Tebakan berikutnya
    selesai dalam ±0,4 detik.
-3. Vektor itu dibandingkan dengan vektor 44 deskripsi kategori yang dihitung sekali di komputer pengembang
+3. Vektor itu dibandingkan dengan vektor 46 deskripsi kategori yang dihitung sekali di komputer pengembang
    (`scripts/ai-teks.mjs` → `src/lib/ai-teks.json`), termasuk deskripsi "bukan foto kerusakan". Peluang ≥ 60%:
    kategori dipilih otomatis dan ditandai **AI**. Di bawah itu, Sonar menawarkan dua saran.
 
 Model dipakai dalam presisi fp16 (hasilnya identik dengan fp32, ukurannya setengah). Versi int8 sengaja tidak
 dipakai: pada model ini hasilnya rusak (kemiripan dengan fp32 hanya 0,05–0,39).
+
+Uji awal (kecil) pada 8 foto kerusakan dari Wikimedia Commons, satu per kategori dan dua untuk saluran air, serta
+27 gambar bukan kerusakan:
+
+- 7 foto langsung dipilih dengan benar.
+- 1 foto (got penuh sampah) diberi dua saran, dan jawaban yang benar ada di antaranya.
+- Tidak ada gambar bukan kerusakan yang dipaksa masuk kategori.
 
 ## Teknologi
 

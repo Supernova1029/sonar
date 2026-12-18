@@ -31,6 +31,8 @@ const PROMPTS = {
     'a broken tree branch lying on the road',
     'a leaning tree about to fall over a road',
     'an uprooted tree after a storm',
+    'a fallen tree trunk lying on the sidewalk',
+    'a tree that fell onto a parked car',
   ],
   drainase: [
     'a photo of a clogged drainage ditch full of trash',
