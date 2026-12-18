@@ -36,6 +36,7 @@ function computeStats(rows) {
     active: active.length,
     processing: active.filter((r) => r.status === 'diproses').length,
     done: done.length,
+    doneWithProof: done.filter((r) => r.proof_path).length,
     avgDays: mean(done.map((r) => Number(r.days_open))),
     supports: rows.reduce((s, r) => s + (r.support_count || 0), 0),
     zoneCounts,
@@ -98,7 +99,16 @@ export default function StatsPage() {
           <dl data-reveal="list" style={{ '--d': '200ms' }} className="grid grid-cols-2 md:grid-cols-4">
             <Figure value={<CountUp value={s.total} />} label="laporan masuk" />
             <Figure value={<CountUp value={s.active} />} label={`belum selesai, ${nf.format(s.processing)} sedang diproses`} />
-            <Figure value={<CountUp value={s.done} />} label="selesai dengan foto bukti" />
+            <Figure
+              value={<CountUp value={s.done} />}
+              label={
+                s.doneWithProof === s.done
+                  ? 'selesai dengan foto bukti'
+                  : s.doneWithProof === 0
+                    ? 'selesai (data simulasi, tanpa foto bukti)'
+                    : `selesai, ${nf.format(s.doneWithProof)} dengan foto bukti`
+              }
+            />
             <Figure value={<CountUp value={s.supports} />} label="dukungan warga, pengganti laporan dobel" />
           </dl>
 

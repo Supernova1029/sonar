@@ -6,7 +6,7 @@ tersumbat, dan lainnya) sekaligus **mencegah laporan dobel** dan **memastikan la
 > **Sub-tema 1 — Smart Governance & Public Service** · SDG 16 (target 16.6, 16.7, 16.10)
 > Karya untuk Web Application Competition Techcomfest 2027 — *Champions of the Deep*.
 
-- **Aplikasi:** _(tautan Vercel)_
+- **Aplikasi:** https://sonar-murex-three.vercel.app
 - **Akun demo petugas:** `petugas@sonar.test` / `SonarDemo2027!`
 - Laporan di peta adalah **data simulasi** untuk demo (ditandai "Data simulasi"). Fotonya foto ilustrasi
   berlisensi bebas, lihat [kredit foto](#kredit-foto-data-simulasi).

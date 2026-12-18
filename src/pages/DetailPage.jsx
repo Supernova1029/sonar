@@ -121,6 +121,13 @@ export default function DetailPage() {
             )}
           </div>
           <SeedCredit path={r.photo_path} />
+          {done && !r.proof_path && (
+            <p className="mt-2 text-[14px] text-ink-2">
+              {r.is_demo
+                ? 'Data simulasi: ditandai selesai tanpa foto bukti. Laporan nyata hanya bisa diselesaikan petugas dengan foto sesudah perbaikan.'
+                : 'Foto bukti perbaikan belum tersedia.'}
+            </p>
+          )}
           {r.description && (
             <p data-reveal="up" style={{ '--d': '320ms' }} className="mt-5 max-w-[40rem] text-[18px] leading-relaxed">
               {r.description}
@@ -480,7 +487,11 @@ function LocationSection({ report: r }) {
         <div className="mt-6">
           <h3 className="text-[19px] font-bold">Laporan aktif lain dalam {SCAN_RADIUS} m</h3>
           {others.length === 0 ? (
-            <p className="mt-1 text-[15px] text-ink-2">Tidak ada. Di titik ini hanya laporan ini yang belum selesai.</p>
+            <p className="mt-1 text-[15px] text-ink-2">
+              {r.status === 'selesai'
+                ? 'Tidak ada. Di sekitar titik ini tidak ada laporan yang belum selesai.'
+                : 'Tidak ada. Di titik ini hanya laporan ini yang belum selesai.'}
+            </p>
           ) : (
             <ul className="mt-2 border-t border-line">
               {others.slice(0, 4).map((o) => (
