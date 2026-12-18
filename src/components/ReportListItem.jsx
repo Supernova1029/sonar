@@ -40,7 +40,7 @@ export default function ReportListItem({ report: r, active = false, onSelect }) 
           {r.status === 'diproses' && <StatusBadge status="diproses" />}
           <span className="inline-flex items-center gap-1 text-[13px] text-ink-2" title="Warga terdampak (pelapor + pendukung)">
             <Users className="size-3.5" aria-hidden="true" />
-            {1 + r.support_count}
+            {1 + r.support_count} warga
           </span>
           <span className="text-[13px] text-ink-2">{timeAgo(r.created_at)}</span>
         </div>
