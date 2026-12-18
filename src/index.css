@@ -277,6 +277,16 @@
 .leaflet-marker-pane > :nth-child(4n + 3) .sonar-pin { animation-delay: calc(var(--pd, 0ms) + 140ms); }
 .leaflet-marker-pane > :nth-child(4n) .sonar-pin { animation-delay: calc(var(--pd, 0ms) + 210ms); }
 
+/* ---------- Cetak poster QR (lib/poster.js): hanya gambar poster yang tercetak ---------- */
+#cetak-poster { display: none; }
+@media print {
+  @page { size: A4 portrait; margin: 8mm; }
+  html.cetak-poster, html.cetak-poster body { background: #fff !important; }
+  html.cetak-poster body > :not(#cetak-poster) { display: none !important; }
+  html.cetak-poster #cetak-poster { display: block !important; }
+  #cetak-poster img { display: block; width: 100%; height: auto; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;

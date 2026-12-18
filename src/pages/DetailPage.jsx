@@ -1,19 +1,28 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import L from 'leaflet'
 import { Circle, MapContainer, Marker } from 'react-leaflet'
-import { ArrowLeft, Bell, BellRing, Check, RotateCcw, SearchX, ThumbsUp, Users } from 'lucide-react'
-import { fetchEvents, fetchReport, myRelations, photoUrl, reopenReport, supportReport } from '../lib/api.js'
+import { ArrowLeft, Bell, BellRing, Check, Download, Printer, RotateCcw, ScanLine, SearchX, ThumbsUp, Users } from 'lucide-react'
+import {
+  fetchEvents,
+  fetchQueuePosition,
+  fetchReport,
+  myRelations,
+  photoUrl,
+  reopenReport,
+  sonarScan,
+  supportReport,
+} from '../lib/api.js'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { useTween } from '../lib/motion.js'
 import { BaseTiles, SCAN_RADIUS, pinIcon } from '../lib/map.jsx'
 import { STATUS, STATUS_FLOW, StatusBadge } from '../lib/status.jsx'
-import { ZONES, depthBreakdown, formatDepth, zoneIndex } from '../lib/depth.js'
-import { errorMessage, formatDate, formatDays, nf, timeAgo } from '../lib/format.js'
+import { DAY_METERS, ZONES, depthBreakdown, formatDepth, zoneIndex } from '../lib/depth.js'
+import { errorMessage, formatDate, formatDays, formatDistance, nf, timeAgo } from '../lib/format.js'
 import { Button, EmptyState, ErrorNote, SonarLoader, inputClass, textAction } from '../components/ui.jsx'
 import { setWatched, skipNext, useWatched } from '../lib/kabar.js'
 import { seedCredit } from '../lib/seed-photos.js'
-import { CodeChip, SimTag } from '../components/badges.jsx'
+import { CodeChip, SimTag, ZoneBadge } from '../components/badges.jsx'
 import DepthMeter from '../components/DepthMeter.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
 import ShareActions from '../components/ShareActions.jsx'
@@ -33,6 +42,8 @@ export default function DetailPage() {
   }, [label, code])
   // Kedalaman sebelum warga menekan Dukung, untuk menunjukkan "+N m dari dukunganmu".
   const [boostFrom, setBoostFrom] = useState(null)
+  // Dibuka dari kode QR poster yang ditempel di lokasi kerusakan.
+  const fromPoster = new URLSearchParams(useLocation().search).get('dari') === 'poster'
 
   if (loading) return <SonarLoader label="Memuat laporan…" />
   if (error)
@@ -67,6 +78,8 @@ export default function DetailPage() {
         <ArrowLeft className="size-4" aria-hidden="true" />
         Peta laporan
       </Link>
+
+      {fromPoster && <PosterArrival report={r} relation={relation} />}
 
       <header className="mt-4 flex flex-wrap items-end justify-between gap-x-8 gap-y-5 border-b-2 border-ink pb-6">
         <div className="min-w-0">
@@ -126,22 +139,13 @@ export default function DetailPage() {
             )}
           </section>
 
+          {!done && <PosterSection report={r} />}
           {done && relation && <ReopenBox report={r} onDone={refresh} />}
         </div>
 
         <aside className="min-w-0 space-y-12">
           <DepthPanel report={r} boostFrom={boostFrom} />
-          <section>
-            <h2 data-reveal="title" className="text-[24px] leading-tight font-bold">
-              Lokasi
-            </h2>
-            <div className="mt-3 h-60 overflow-hidden rounded-lg border border-line">
-              <MiniMap report={r} />
-            </div>
-            <p className="mt-2 font-mono text-[13px] text-ink-2">
-              {r.lat.toFixed(5)}, {r.lng.toFixed(5)}
-            </p>
-          </section>
+          <LocationSection report={r} />
         </aside>
       </div>
     </Page>
@@ -231,6 +235,7 @@ function DepthPanel({ report: r, boostFrom = null }) {
       <p className="mt-1 text-[16px] text-ink-2">
         {resolved ? `Sempat tenggelam sedalam ini sebelum ditangani dalam ${formatDays(r.days_open)}.` : zone.desc}
       </p>
+      {!resolved && <QueueFacts report={r} zoneIdx={idx} />}
       <div className="mt-5">
         <DepthMeter depth={r.depth_m} done={resolved} />
       </div>
@@ -246,6 +251,43 @@ function DepthPanel({ report: r, boostFrom = null }) {
       </dl>
       <p className="mt-3 text-[14px] text-ink-2">Rumus: bobot × (100 m × hari + 400 m × ln(1 + dukungan)).</p>
     </section>
+  )
+}
+
+// Posisi di antrean petugas dan kapan laporan ini masuk zona berikutnya bila belum juga selesai.
+function QueueFacts({ report: r, zoneIdx }) {
+  const { data, error } = useAsync(() => fetchQueuePosition(r), [r.id, r.status, r.support_count])
+  const perDay = Number(r.weight ?? 1) * DAY_METERS
+  const next = ZONES[zoneIdx + 1]
+  const daysToNext = next ? Math.max(0, (next.min - Number(r.depth_m)) / perDay) : null
+  const big = 'mt-1.5 font-display text-[30px] leading-none font-bold tabular-nums'
+  const small = 'text-[17px] font-semibold text-ink-2'
+  return (
+    <div className="mt-5">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line">
+        <div className="flex flex-col-reverse justify-end bg-deep-900 p-3.5">
+          <dt className="mt-auto pt-1 text-[14px] text-ink-2">di antrean petugas</dt>
+          <dd className={big}>
+            {data ? (
+              <>
+                ke-{nf.format(data.rank)} <span className={small}>dari {nf.format(data.total)}</span>
+              </>
+            ) : error ? (
+              '—'
+            ) : (
+              <span className="text-ink-2">…</span>
+            )}
+          </dd>
+        </div>
+        <div className="flex flex-col-reverse justify-end bg-deep-900 p-3.5">
+          <dt className="mt-auto pt-1 text-[14px] text-ink-2">{next ? `lagi masuk ${next.name}` : 'tenggelam per hari'}</dt>
+          <dd className={big}>{next ? formatDays(daysToNext) : `+${nf.format(perDay)} m`}</dd>
+        </div>
+      </dl>
+      <p className="mt-2 text-[14px] text-ink-2">
+        Antrean diurutkan dari laporan paling dalam. Selama belum selesai, laporan ini tenggelam {nf.format(perDay)} m per hari.
+      </p>
+    </div>
   )
 }
 
@@ -415,7 +457,136 @@ function ReopenBox({ report, onDone }) {
   )
 }
 
-function MiniMap({ report: r }) {
+// Lokasi, ditambah laporan aktif lain di sekitarnya (radius pemindaian Sonar yang sama).
+function LocationSection({ report: r }) {
+  const { data } = useAsync(() => sonarScan(r.lat, r.lng, SCAN_RADIUS), [r.id, r.lat, r.lng])
+  const others = (data ?? []).filter((o) => o.id !== r.id)
+  return (
+    <section>
+      <h2 data-reveal="title" className="text-[24px] leading-tight font-bold">
+        Lokasi
+      </h2>
+      <div className="mt-3 h-60 overflow-hidden rounded-lg border border-line">
+        <MiniMap report={r} others={others} />
+      </div>
+      <p className="mt-2 font-mono text-[13px] text-ink-2">
+        {r.lat.toFixed(5)}, {r.lng.toFixed(5)}
+      </p>
+      {data && (
+        <div className="mt-6">
+          <h3 className="text-[19px] font-bold">Laporan aktif lain dalam {SCAN_RADIUS} m</h3>
+          {others.length === 0 ? (
+            <p className="mt-1 text-[15px] text-ink-2">Tidak ada. Di titik ini hanya laporan ini yang belum selesai.</p>
+          ) : (
+            <ul className="mt-2 border-t border-line">
+              {others.slice(0, 4).map((o) => (
+                <li key={o.id}>
+                  <Link
+                    to={`/laporan/${o.code}`}
+                    className="flex items-center justify-between gap-3 border-b border-line py-2.5 transition-colors hover:bg-foam"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-[15px] font-semibold">{o.category_label}</span>
+                      <span className="block text-[13px] text-ink-2">
+                        {formatDistance(o.distance_m)} dari sini · {nf.format(1 + o.support_count)} warga
+                      </span>
+                    </span>
+                    <ZoneBadge depth={o.depth_m} className="shrink-0" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
+
+// Warga datang dari memindai poster di lokasi: jelaskan apa yang bisa dilakukan di sini.
+function PosterArrival({ report: r, relation }) {
+  const text =
+    r.status === 'selesai'
+      ? 'Kerusakan di poster ini sudah selesai ditangani. Foto buktinya ada di bawah.'
+      : relation
+        ? 'Kamu sudah terhubung dengan laporan ini. Kabar statusnya masuk ke Laporanku.'
+        : 'Terdampak juga? Tekan Dukung. Tidak perlu membuat laporan baru untuk kerusakan yang sama.'
+  return (
+    <p className="rise-in mt-4 flex gap-3 rounded-md border border-sonar-400/50 bg-sonar-400/10 p-4 text-[16px]">
+      <ScanLine className="mt-0.5 size-5 shrink-0 text-sonar-300" aria-hidden="true" />
+      <span>
+        <b>Kamu memindai poster di lokasi.</b> {text}
+      </span>
+    </p>
+  )
+}
+
+// Poster QR untuk ditempel di dekat kerusakan, supaya warga yang lewat mendukung laporan yang sama.
+function PosterSection({ report: r }) {
+  const url = `${window.location.origin}/laporan/${r.code}?dari=poster`
+  const [svg, setSvg] = useState(null)
+  const [busy, setBusy] = useState(null)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    let alive = true
+    import('qrcode')
+      .then(({ default: QR }) =>
+        QR.toString(url, { type: 'svg', margin: 1, errorCorrectionLevel: 'M', color: { dark: '#050d13', light: '#ffffff' } }),
+      )
+      .then((s) => alive && setSvg(s))
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [url])
+
+  async function run(kind) {
+    setBusy(kind)
+    setError(null)
+    try {
+      const { makePoster, printBlob, saveBlob } = await import('../lib/poster.js')
+      const blob = await makePoster({ code: r.code, label: r.category_label, url })
+      if (kind === 'unduh') saveBlob(blob, `poster-sonar-${r.code}.png`)
+      else await printBlob(blob)
+    } catch (e) {
+      setError(e)
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <section className="mt-12 border-t-2 border-ink pt-6">
+      <h2 data-reveal="title" className="text-[26px] leading-tight font-bold">
+        Tempel di lokasi
+      </h2>
+      <p data-reveal="up" style={{ '--d': '100ms' }} className="mt-2 max-w-[40rem] text-[16px] text-ink-2">
+        Cetak poster berkode QR ini dan tempel di dekat kerusakan. Warga yang lewat cukup memindainya untuk mendukung laporan
+        ini, jadi tidak ada laporan dobel.
+      </p>
+      <div data-reveal="up" style={{ '--d': '180ms' }} className="mt-5 flex flex-wrap items-center gap-x-8 gap-y-5">
+        <div className="size-36 shrink-0 rounded-md bg-white p-2" role="img" aria-label={`Kode QR laporan ${r.code}`}>
+          {svg && <div className="size-full [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />}
+        </div>
+        <div className="flex flex-col items-start gap-2.5">
+          <Button variant="ghost" loading={busy === 'unduh'} disabled={busy != null} onClick={() => run('unduh')}>
+            {busy !== 'unduh' && <Download className="size-4" aria-hidden="true" />}
+            Unduh poster (PNG)
+          </Button>
+          <Button variant="ghost" loading={busy === 'cetak'} disabled={busy != null} onClick={() => run('cetak')}>
+            {busy !== 'cetak' && <Printer className="size-4" aria-hidden="true" />}
+            Cetak poster A4
+          </Button>
+          {error && <p className="text-[14px] text-danger">{errorMessage(error)}</p>}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+function MiniMap({ report: r, others = [] }) {
+  const navigate = useNavigate()
   return (
     <MapContainer
       center={[r.lat, r.lng]}
@@ -431,7 +602,16 @@ function MiniMap({ report: r }) {
         radius={SCAN_RADIUS}
         pathOptions={{ color: '#e6eff5', weight: 1, opacity: 0.55, dashArray: '5 6', fillColor: '#6fbbdc', fillOpacity: 0.1 }}
       />
-      <Marker position={[r.lat, r.lng]} icon={pinIcon(r.depth_m, r.status, true)} />
+      {others.map((o) => (
+        <Marker
+          key={o.id}
+          position={[o.lat, o.lng]}
+          icon={pinIcon(o.depth_m, o.status)}
+          title={`${o.category_label} (${o.code})`}
+          eventHandlers={{ click: () => navigate(`/laporan/${o.code}`) }}
+        />
+      ))}
+      <Marker position={[r.lat, r.lng]} icon={pinIcon(r.depth_m, r.status, true)} zIndexOffset={1000} />
     </MapContainer>
   )
 }

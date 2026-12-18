@@ -31,6 +31,15 @@ export async function fetchReport(code) {
   )
 }
 
+// Posisi laporan di antrean petugas: laporan belum selesai diurutkan dari yang paling dalam.
+export async function fetchQueuePosition(report) {
+  const active = () => supabase.from('report_feed').select('id', { count: 'exact', head: true }).neq('status', 'selesai')
+  const [deeper, total] = await Promise.all([active().gt('depth_m', report.depth_m), active()])
+  if (deeper.error) throw deeper.error
+  if (total.error) throw total.error
+  return { rank: (deeper.count ?? 0) + 1, total: total.count ?? 0 }
+}
+
 export async function fetchReportsByIds(ids) {
   if (!ids.length) return []
   return unwrap(await supabase.from('report_feed').select(FEED_COLUMNS).in('id', ids))
