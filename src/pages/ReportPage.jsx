@@ -107,6 +107,13 @@ export default function ReportPage() {
     setAiPick(byAi ? id : null)
   }
 
+  // Foto dihapus atau diganti: lencana "AI" milik foto lama dilepas. Kategorinya tetap terpilih
+  // (mengosongkannya bisa memutus formulir yang sedang diisi); bila yakin, tebakan foto baru memilih ulang.
+  function changePhoto(file) {
+    setPhoto(file)
+    setAiPick(null)
+  }
+
   function reset() {
     setCategory(null)
     setAiPick(null)
@@ -215,7 +222,7 @@ export default function ReportPage() {
               Apa yang rusak?
             </h2>
             <div data-reveal="up" style={{ '--d': '300ms' }}>
-              <PhotoGuess photo={photo} onPhoto={setPhoto} onCategory={chooseCategory} />
+              <PhotoGuess photo={photo} onPhoto={changePhoto} onCategory={chooseCategory} />
             </div>
             {!photo && (
               <p data-reveal="up" style={{ '--d': '330ms' }} className="mt-4 text-[14px] text-ink-2">
@@ -277,7 +284,7 @@ export default function ReportPage() {
                 pin={pin}
                 category={category}
                 photo={photo}
-                onPhoto={setPhoto}
+                onPhoto={changePhoto}
                 firstHere={scan.results.length === 0}
                 onDone={(res) => {
                   setDone(res)
