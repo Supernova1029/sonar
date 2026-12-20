@@ -77,7 +77,10 @@ export function useInView({ threshold = 0.2, rootMargin = '0px' } = {}) {
 export function useScrollReveal() {
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined' || typeof MutationObserver === 'undefined') return
+    // Selama animasi pembuka tampil, elemen yang terlihat disimpan dulu dan baru dimunculkan setelahnya.
+    const held = new Set()
     const reveal = (el) => {
+      if (document.documentElement.hasAttribute('data-intro')) return void held.add(el)
       if (el.dataset.reveal === 'list') [...el.children].forEach((c, i) => c.style.setProperty('--i', Math.min(i, 10)))
       el.setAttribute('data-in', '')
     }
@@ -98,7 +101,12 @@ export function useScrollReveal() {
       root.querySelectorAll?.('[data-reveal]:not([data-in])').forEach(show)
     }
     const onCalm = () => watch(document.body)
+    const onIntroEnd = () => {
+      held.forEach(reveal)
+      held.clear()
+    }
     window.addEventListener('sonar:gerak', onCalm)
+    window.addEventListener('sonar:intro-selesai', onIntroEnd)
     watch(document.body)
     const mo = new MutationObserver((records) => {
       for (const r of records) for (const n of r.addedNodes) if (n.nodeType === 1) watch(n)
@@ -108,6 +116,7 @@ export function useScrollReveal() {
       io.disconnect()
       mo.disconnect()
       window.removeEventListener('sonar:gerak', onCalm)
+      window.removeEventListener('sonar:intro-selesai', onIntroEnd)
     }
   }, [])
 }

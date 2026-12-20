@@ -5,6 +5,7 @@ import Ocean from './components/Ocean.jsx'
 import { StatusWatcher, Toasts } from './components/Kabar.jsx'
 import { ConfigBanner, SonarLoader } from './components/ui.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
+import Intro from './components/Intro.jsx'
 import Home from './pages/Home.jsx'
 import { useCalm, useScrollReveal } from './lib/motion.js'
 
@@ -59,6 +60,7 @@ export default function App() {
       </a>
       {/* Mode tenang diganti: laut digambar ulang, diam atau bergerak. */}
       <Ocean key={calm ? 'tenang' : 'gerak'} />
+      <Intro />
       <DocumentTitle />
       <StatusWatcher />
       <Toasts />
