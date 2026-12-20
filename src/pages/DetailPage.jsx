@@ -1,8 +1,24 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import L from 'leaflet'
 import { Circle, MapContainer, Marker } from 'react-leaflet'
-import { ArrowLeft, Bell, BellRing, Check, Download, Printer, RotateCcw, ScanLine, SearchX, ThumbsUp, Users } from 'lucide-react'
+import {
+  ArrowLeft,
+  Bell,
+  BellRing,
+  Check,
+  Copy,
+  Download,
+  ExternalLink,
+  FileText,
+  Mail,
+  Printer,
+  RotateCcw,
+  ScanLine,
+  SearchX,
+  ThumbsUp,
+  Users,
+} from 'lucide-react'
 import {
   fetchEvents,
   fetchQueuePosition,
@@ -17,7 +33,8 @@ import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { useTween } from '../lib/motion.js'
 import { BaseTiles, SCAN_RADIUS, pinIcon } from '../lib/map.jsx'
 import { STATUS, STATUS_FLOW, StatusBadge } from '../lib/status.jsx'
-import { DAY_METERS, ZONES, depthBreakdown, formatDepth, zoneIndex } from '../lib/depth.js'
+import { DAY_METERS, ZONES, depthBreakdown, formatDepth, zoneIndex, zoneOf } from '../lib/depth.js'
+import { buildLetter, needsEscalation, printLetter } from '../lib/letter.js'
 import { errorMessage, formatDate, formatDays, formatDistance, nf, timeAgo } from '../lib/format.js'
 import { Button, EmptyState, ErrorNote, SonarLoader, inputClass, textAction } from '../components/ui.jsx'
 import { setWatched, skipNext, useWatched } from '../lib/kabar.js'
@@ -26,6 +43,7 @@ import { CodeChip, SimTag, ZoneBadge } from '../components/badges.jsx'
 import DepthMeter from '../components/DepthMeter.jsx'
 import ReportPhoto from '../components/ReportPhoto.jsx'
 import ShareActions from '../components/ShareActions.jsx'
+import StoryButton from '../components/StoryButton.jsx'
 import Dictate from '../components/Dictate.jsx'
 
 export default function DetailPage() {
@@ -99,7 +117,9 @@ export default function DetailPage() {
         </div>
         <div data-reveal="up" style={{ '--d': '300ms' }} className="flex flex-col items-start gap-3 sm:items-end">
           <SupportAction report={r} relation={relation} onDone={refresh} onBoost={setBoostFrom} boosted={boostFrom != null} />
-          <ShareActions code={r.code} label={r.category_label} done={done} className="sm:justify-end" />
+          <ShareActions code={r.code} label={r.category_label} done={done} className="sm:justify-end">
+            <StoryButton report={r} />
+          </ShareActions>
           {/* Laporan sendiri/yang didukung sudah otomatis dikabarkan; laporan lain bisa dipantau */}
           {!relation && <WatchToggle code={r.code} />}
         </div>
@@ -148,6 +168,7 @@ export default function DetailPage() {
           </section>
 
           {!done && <PosterSection report={r} />}
+          {needsEscalation(r) && <EscalationSection report={r} />}
           {done && relation && <ReopenBox report={r} onDone={refresh} />}
         </div>
 
@@ -537,6 +558,121 @@ function PosterArrival({ report: r, relation }) {
 }
 
 // Poster QR untuk ditempel di dekat kerusakan, supaya warga yang lewat mendukung laporan yang sama.
+/* ---------- Surat aduan: untuk laporan yang sudah tenggelam ke zona dalam ---------- */
+
+function EscalationSection({ report: r }) {
+  const { hash } = useLocation()
+  const fromLink = hash === '#surat-aduan'
+  const [open, setOpen] = useState(fromLink)
+  const [name, setName] = useState('')
+  const [place, setPlace] = useState('')
+  const [edited, setEdited] = useState(null) // teks yang diubah warga; null = ikuti isian di atas
+  const [copied, setCopied] = useState(false)
+  const ref = useRef(null)
+  const url = `${window.location.origin}/laporan/${r.code}`
+  const letter = edited ?? buildLetter(r, { name, place, url })
+  const subject = `Pengaduan kerusakan fasilitas umum: ${r.category_label} (${r.code})`
+
+  // Dibuka dari pengingat di Laporanku (/laporan/KODE#surat-aduan): langsung gulir ke sini.
+  useEffect(() => {
+    if (fromLink) ref.current?.scrollIntoView({ block: 'start' })
+  }, [fromLink])
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(letter)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      /* clipboard tidak tersedia */
+    }
+  }
+
+  return (
+    <section ref={ref} id="surat-aduan" className="mt-12 scroll-mt-24 border-t-2 border-ink pt-6">
+      <h2 data-reveal="title" className="text-[26px] leading-tight font-bold">
+        Bawa ke saluran resmi
+      </h2>
+      <p data-reveal="up" style={{ '--d': '100ms' }} className="mt-2 max-w-[40rem] text-[16px] text-ink-2">
+        Laporan ini sudah di {zoneOf(r.depth_m).name} dan {nf.format(Math.floor(Number(r.days_open) || 0))} hari belum selesai.
+        Sonar bisa menyiapkan surat aduan berisi data laporan ini, untuk kamu kirim lewat LAPOR! (kanal aduan pemerintah),
+        surel ke instansi, atau dicetak dan diantar.
+      </p>
+      {!open ? (
+        <Button variant="ghost" className="mt-4" aria-expanded="false" aria-controls="surat-isi" onClick={() => setOpen(true)}>
+          <FileText className="size-4" aria-hidden="true" />
+          Siapkan surat aduan
+        </Button>
+      ) : (
+        <div id="surat-isi" className="mt-5 space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className="text-[15px] font-semibold">Namamu (opsional)</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value.slice(0, 80))}
+                disabled={edited != null}
+                autoComplete="name"
+                className={`${inputClass} mt-1 h-11`}
+              />
+            </label>
+            <label className="block">
+              <span className="text-[15px] font-semibold">Patokan lokasi (opsional)</span>
+              <input
+                value={place}
+                onChange={(e) => setPlace(e.target.value.slice(0, 120))}
+                disabled={edited != null}
+                placeholder="mis. depan Masjid Al-Ikhlas"
+                className={`${inputClass} mt-1 h-11`}
+              />
+            </label>
+          </div>
+          <p className="text-[14px] text-ink-2">Nama dan patokan hanya dipakai di surat ini, tidak dikirim ke Sonar.</p>
+          <label className="block">
+            <span className="flex items-baseline justify-between gap-3">
+              <span className="text-[15px] font-semibold">Isi surat</span>
+              {edited != null && (
+                <button type="button" onClick={() => setEdited(null)} className={`${textAction} text-[14px]`}>
+                  <RotateCcw className="size-3.5" aria-hidden="true" />
+                  Susun ulang dari data laporan
+                </button>
+              )}
+            </span>
+            <textarea
+              value={letter}
+              onChange={(e) => setEdited(e.target.value)}
+              rows={14}
+              spellCheck={false}
+              className={`${inputClass} mt-1 py-2.5 leading-relaxed`}
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Button variant="ghost" onClick={copy}>
+              {copied ? <Check className="size-4 text-st-good" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+              <span aria-live="polite">{copied ? 'Surat disalin' : 'Salin surat'}</span>
+            </Button>
+            <Button variant="ghost" onClick={() => printLetter(letter)}>
+              <Printer className="size-4" aria-hidden="true" />
+              Cetak / simpan PDF
+            </Button>
+            <a href={`mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(letter)}`} className={textAction}>
+              <Mail className="size-4 text-sonar-300" aria-hidden="true" />
+              Kirim lewat surel
+            </a>
+            <a href="https://www.lapor.go.id" target="_blank" rel="noopener noreferrer" className={textAction}>
+              <ExternalLink className="size-4 text-sonar-300" aria-hidden="true" />
+              Buka LAPOR!
+            </a>
+          </div>
+          <p className="text-[14px] text-ink-2">
+            Di LAPOR!, salin surat ini lalu tempel di kolom isi laporan. Sonar tidak mengirim apa pun atas namamu.
+          </p>
+        </div>
+      )}
+    </section>
+  )
+}
+
 function PosterSection({ report: r }) {
   const url = `${window.location.origin}/laporan/${r.code}?dari=poster`
   const [svg, setSvg] = useState(null)

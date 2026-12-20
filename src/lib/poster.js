@@ -11,7 +11,7 @@ const GRAY = '#46596a'
 const ORANGE = '#ff5a1f'
 const NAVY = '#051423'
 
-async function fontsReady() {
+export async function fontsReady() {
   if (!document.fonts?.load) return
   await Promise.all(
     [
@@ -24,7 +24,7 @@ async function fontsReady() {
   ).catch(() => {})
 }
 
-function wrap(ctx, text, maxWidth) {
+export function wrap(ctx, text, maxWidth) {
   const lines = []
   let line = ''
   for (const word of text.split(/\s+/)) {
@@ -41,7 +41,7 @@ function wrap(ctx, text, maxWidth) {
 }
 
 // Logo Sonar (sama dengan components/Logo.jsx): pelampung oranye dan tiga gelombang.
-function drawLogo(ctx, x, y, size) {
+export function drawLogo(ctx, x, y, size, stroke = INK) {
   ctx.save()
   ctx.translate(x, y)
   ctx.scale(size / 32, size / 32)
@@ -51,7 +51,7 @@ function drawLogo(ctx, x, y, size) {
   ctx.fill()
   ctx.lineWidth = 2.6
   ctx.lineCap = 'round'
-  ctx.strokeStyle = INK
+  ctx.strokeStyle = stroke
   for (const [r, alpha] of [
     [8, 1],
     [13, 0.55],

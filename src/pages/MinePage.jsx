@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { Bell, BellRing, Check, FileText, Link2, MessageCircle, Search, Smartphone } from 'lucide-react'
+import { Bell, BellRing, Check, FileText, Link2, MessageCircle, Search, Smartphone, TriangleAlert } from 'lucide-react'
 import { fetchReportsByCodes, fetchReportsByIds, myRelations } from '../lib/api.js'
 import { useAsync, useRealtimeReports } from '../lib/hooks.js'
 import { importWatched, markAllRead, newsText, useNews, useWatched } from '../lib/kabar.js'
@@ -8,6 +8,8 @@ import { timeAgo } from '../lib/format.js'
 import { Button, EmptyState, ErrorNote, SonarLoader, inputClass, textAction } from '../components/ui.jsx'
 import { enableDeviceNotifications } from '../components/Kabar.jsx'
 import ReportListItem from '../components/ReportListItem.jsx'
+import { needsEscalation } from '../lib/letter.js'
+import { zoneOf } from '../lib/depth.js'
 
 export default function MinePage() {
   const navigate = useNavigate()
@@ -123,10 +125,26 @@ function Section({ title, rows }) {
         {rows.map((r) => (
           <li key={r.id}>
             <ReportListItem report={r} />
+            {needsEscalation(r) && <EscalationHint report={r} />}
           </li>
         ))}
       </ul>
     </section>
+  )
+}
+
+// Pengingat: laporan yang sudah tenggelam ke zona dalam bisa dibawa ke saluran resmi lewat surat aduan.
+function EscalationHint({ report: r }) {
+  return (
+    <p className="-mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-3 text-[14px] text-ink-2">
+      <span className="inline-flex items-center gap-1.5">
+        <TriangleAlert className="size-4 text-st-warn" aria-hidden="true" />
+        {Math.floor(Number(r.days_open) || 0)} hari belum selesai, sudah di {zoneOf(r.depth_m).name}
+      </span>
+      <Link to={`/laporan/${r.code}#surat-aduan`} className={`${textAction} text-ink`}>
+        Siapkan surat aduan
+      </Link>
+    </p>
   )
 }
 

@@ -4,7 +4,7 @@ import { textAction as action } from './ui.jsx'
 
 // Bagikan laporan supaya warga lain ikut menekan Dukung: makin banyak dukungan, makin dalam laporannya
 // dan makin cepat masuk antrean petugas. Laporan yang selesai dibagikan sebagai bukti penanganan.
-export default function ShareActions({ code, label, done = false, className = '' }) {
+export default function ShareActions({ code, label, done = false, className = '', children }) {
   const [copied, setCopied] = useState(false)
   const url = `${window.location.origin}/laporan/${code}`
   const text = done
@@ -47,6 +47,7 @@ export default function ShareActions({ code, label, done = false, className = ''
           Lainnya
         </button>
       )}
+      {children}
     </div>
   )
 }

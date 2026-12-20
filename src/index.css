@@ -285,6 +285,7 @@
   html.cetak-poster body > :not(#cetak-poster) { display: none !important; }
   html.cetak-poster #cetak-poster { display: block !important; }
   #cetak-poster img { display: block; width: 100%; height: auto; }
+  #cetak-poster .surat { white-space: pre-wrap; overflow-wrap: anywhere; color: #000; font: 11.5pt/1.55 "Barlow", sans-serif; padding: 10mm 8mm; }
 }
 
 @media (prefers-reduced-motion: reduce) {
