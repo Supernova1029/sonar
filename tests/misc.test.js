@@ -44,3 +44,22 @@ describe('jarak (haversine)', () => {
     expect(distanceMeters(a, b)).toBeLessThan(460)
   })
 })
+
+describe('kredit foto data simulasi', async () => {
+  const { seedCredit } = await import('../src/lib/seed-photos.js')
+  const { readFileSync, existsSync } = await import('node:fs')
+  const seed = readFileSync('supabase/seed.sql', 'utf8')
+  const used = [...new Set([...seed.matchAll(/"((?:jalan|kabel|pohon|drainase|penerangan|sampah|fasum|bukti)-[a-z-]+)"/g)].map((m) => m[1]))]
+
+  it('setiap foto yang dipakai seed.sql punya berkas dan kredit', () => {
+    expect(used.length).toBeGreaterThan(15)
+    for (const name of used) {
+      expect(existsSync(`public/seed/${name}.webp`), name).toBe(true)
+      expect(seedCredit(`/seed/${name}.webp`), name).not.toBeNull()
+    }
+  })
+  it('foto bukan data simulasi tidak diberi kredit', () => {
+    expect(seedCredit('abc/123.webp')).toBeNull()
+    expect(seedCredit(null)).toBeNull()
+  })
+})

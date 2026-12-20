@@ -140,7 +140,8 @@ export default function DetailPage() {
               />
             )}
           </div>
-          <SeedCredit path={r.photo_path} />
+          <SeedCredit path={r.photo_path} which={r.proof_path && done ? 'sebelum' : null} />
+          {r.proof_path && done && <SeedCredit path={r.proof_path} which="sesudah" />}
           {done && !r.proof_path && (
             <p className="mt-2 text-[14px] text-ink-2">
               {r.is_demo
@@ -383,13 +384,13 @@ function Timeline({ events }) {
 }
 
 // Foto data simulasi diambil dari Wikimedia Commons: cantumkan pembuat dan lisensinya.
-function SeedCredit({ path }) {
+function SeedCredit({ path, which = null }) {
   const c = seedCredit(path)
   if (!c) return null
   const link = 'underline decoration-ink-2/40 underline-offset-2 hover:text-ink hover:decoration-ink'
   return (
     <p data-reveal="up" style={{ '--d': '300ms' }} className="mt-2 text-[13px] text-ink-2">
-      Foto ilustrasi data simulasi: {c.author},{' '}
+      Foto ilustrasi data simulasi{which ? ` (${which})` : ''}: {c.author},{' '}
       {c.licenseUrl ? (
         <a href={c.licenseUrl} target="_blank" rel="noreferrer" className={link}>
           {c.license}

@@ -117,7 +117,8 @@ ESLint. Keduanya juga dijalankan GitHub Actions di setiap push.
 ## Kredit foto
 
 Foto di laporan simulasi diambil dari Wikimedia Commons, jadi bukan foto lokasi asli di Tembalang. Fotonya saya
-potong ke 4:3 dan simpan sebagai WebP di `public/seed/`. Kreditnya juga tampil di halaman detail laporan.
+potong ke 4:3 dan simpan sebagai WebP di `public/seed/`. Berkas `bukti-*` dipakai sebagai foto sesudah perbaikan
+untuk laporan simulasi yang selesai. Kreditnya juga tampil di halaman detail laporan.
 
 | Berkas | Pembuat | Lisensi |
 | --- | --- | --- |
@@ -135,5 +136,10 @@ potong ke 4:3 dan simpan sebagai WebP di `public/seed/`. Kreditnya juga tampil d
 | [fasum-halte](https://commons.wikimedia.org/wiki/File:Damaged_Bus_Stop_Shelter_-_Montreal_(26358725406).jpg) | Coastal Elite from Halifax, Canada | CC BY-SA 2.0 |
 | [fasum-rambu](https://commons.wikimedia.org/wiki/File:Road_sign_in_tree,_France.jpg) | Cjp24 | CC BY-SA 4.0 |
 | [fasum-trotoar](https://commons.wikimedia.org/wiki/File:031_Sidewalk_environmental_damage_-_dangerous_sidewalk_with_concrete_paving_tiles,_Bytom,_Poland.jpg) | Marek Ślusarczyk (Tupungato) | CC BY 3.0 |
+| [bukti-jalan](https://commons.wikimedia.org/wiki/File:Road_resurfacing_05.jpg) | Bidgee | CC BY-SA 3.0 |
+| [bukti-drainase](https://commons.wikimedia.org/wiki/File:Well_channeled_and_managed_drainage.jpg) | Yemi festus | CC BY-SA 4.0 |
+| [bukti-sampah](https://commons.wikimedia.org/wiki/File:All_in_a_row_-_1.jpg) | Alan Stanton | CC BY-SA 2.0 |
+| [bukti-fasum](https://commons.wikimedia.org/wiki/File:Halte_Bus_Trans_Kebumen_Di_Kab.Kebumen_Jateng_Indonesia.jpg) | SATELIT BM9 | CC BY-SA 4.0 |
+| [bukti-kabel](https://commons.wikimedia.org/wiki/File:Powerlines_at_the_crossroads.jpg) | W.carter | CC0 |
 
 Hasil potongan dan kompresi foto berlisensi CC BY-SA dibagikan dengan lisensi yang sama.

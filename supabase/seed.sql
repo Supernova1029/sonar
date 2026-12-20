@@ -30,7 +30,17 @@ declare
     "sampah": ["sampah-liar", "sampah-bak-penuh"],
     "fasum": ["fasum-halte", "fasum-rambu", "fasum-trotoar"]
   }';
+  -- Foto "sesudah perbaikan" untuk laporan yang selesai, menurut foto laporannya (kredit sama seperti di atas).
+  -- Foto yang tidak ada di sini (rambu, trotoar, pohon, lampu) tetap selesai tanpa foto bukti.
+  proofs constant jsonb := '{
+    "jalan-lubang": "bukti-jalan", "jalan-kerikil": "bukti-jalan", "jalan-gorong": "bukti-jalan",
+    "kabel-semrawut": "bukti-kabel", "kabel-tiang-miring": "bukti-kabel",
+    "drainase-sampah": "bukti-drainase", "drainase-genangan": "bukti-drainase",
+    "sampah-liar": "bukti-sampah", "sampah-bak-penuh": "bukti-sampah",
+    "fasum-halte": "bukti-fasum"
+  }';
   v_photo text;
+  v_proof text;
   v_d int;
   descs text[];
   v_cat text;
@@ -100,17 +110,18 @@ begin
     v_resolved := case when v_status = 'selesai'
       then v_processed + (now() - v_processed) * (0.3 + random() * 0.6) end;
     v_support := floor(power(random(), 2.2) * 32)::int;
+    v_proof := case when v_status = 'selesai' and proofs ? v_photo then '/seed/' || (proofs ->> v_photo) || '.webp' end;
 
     insert into public.reports (category, description, lat, lng, status, support_count,
                                 created_at, processed_at, resolved_at, officer_note, is_demo,
-                                photo_path, thumb_path)
+                                photo_path, thumb_path, proof_path)
     values (v_cat, v_desc,
             center_lat + (random() - 0.5) * 0.02,
             center_lng + (random() - 0.5) * 0.024,
             v_status, v_support, v_created, v_processed, v_resolved,
             case when v_status = 'selesai' then 'Sudah diperbaiki tim lapangan.' end,
             true,
-            '/seed/' || v_photo || '.webp', '/seed/thumb/' || v_photo || '.webp')
+            '/seed/' || v_photo || '.webp', '/seed/thumb/' || v_photo || '.webp', v_proof)
     returning id into v_id;
 
     insert into public.status_events (report_id, status, note, actor_name, created_at)
@@ -120,8 +131,8 @@ begin
       values (v_id, 'diproses', 'Tim dijadwalkan meninjau lokasi.', officer, v_processed);
     end if;
     if v_resolved is not null then
-      insert into public.status_events (report_id, status, note, actor_name, created_at)
-      values (v_id, 'selesai', 'Perbaikan selesai.', officer, v_resolved);
+      insert into public.status_events (report_id, status, note, photo_path, actor_name, created_at)
+      values (v_id, 'selesai', 'Perbaikan selesai.', v_proof, officer, v_resolved);
     end if;
   end loop;
 

@@ -25,6 +25,12 @@ const CREDITS = {
     BY('3.0'),
     '031_Sidewalk_environmental_damage_-_dangerous_sidewalk_with_concrete_paving_tiles,_Bytom,_Poland.jpg',
   ],
+  // Foto "sesudah perbaikan" untuk laporan simulasi yang selesai.
+  'bukti-jalan': ['Bidgee', 'CC BY-SA 3.0', BY_SA('3.0'), 'Road_resurfacing_05.jpg'],
+  'bukti-drainase': ['Yemi festus', 'CC BY-SA 4.0', BY_SA('4.0'), 'Well_channeled_and_managed_drainage.jpg'],
+  'bukti-sampah': ['Alan Stanton', 'CC BY-SA 2.0', BY_SA('2.0'), 'All_in_a_row_-_1.jpg'],
+  'bukti-fasum': ['SATELIT BM9', 'CC BY-SA 4.0', BY_SA('4.0'), 'Halte_Bus_Trans_Kebumen_Di_Kab.Kebumen_Jateng_Indonesia.jpg'],
+  'bukti-kabel': ['W.carter', 'CC0', CC0, 'Powerlines_at_the_crossroads.jpg'],
 }
 
 // Kredit untuk path foto laporan, atau null kalau bukan foto data simulasi.
