@@ -6,8 +6,10 @@ import { prefersReducedMotion } from '../lib/motion.js'
 // poster QR, tidak ditahan), dan tidak diputar di mode tenang atau saat sistem meminta gerak dikurangi.
 // Klik, ketuk, atau tombol apa pun melewatinya.
 const KEY = 'sonar-intro'
-const HOLD = 1500 // lama tampil sebelum menghilang (ms)
-const FADE = 550
+// Dibuat singkat (±1,1 detik total) karena kecepatan tampil halaman pertama ikut dinilai.
+// Pudarnya dijalankan CSS (.intro di index.css, nilai yang sama); timer di sini hanya merapikan DOM.
+const HOLD = 850 // lama tampil sebelum menghilang (ms)
+const FADE = 300
 
 function shouldPlay() {
   try {
@@ -20,6 +22,8 @@ function shouldPlay() {
 
 export default function Intro() {
   const [phase, setPhase] = useState(() => (shouldPlay() ? 'in' : 'done'))
+  // Dihitung dari saat intro pertama dirender, bukan saat efek berjalan (efek bisa tertunda).
+  const [start] = useState(() => performance.now())
 
   useEffect(() => {
     const html = document.documentElement
@@ -27,7 +31,7 @@ export default function Intro() {
       sessionStorage.setItem(KEY, '1')
       html.setAttribute('data-intro', '')
       const skip = () => setPhase('out')
-      const t = setTimeout(skip, HOLD)
+      const t = setTimeout(skip, Math.max(0, HOLD - (performance.now() - start)))
       window.addEventListener('keydown', skip)
       return () => {
         clearTimeout(t)
@@ -41,7 +45,7 @@ export default function Intro() {
       const t = setTimeout(() => setPhase('done'), FADE)
       return () => clearTimeout(t)
     }
-  }, [phase])
+  }, [phase, start])
 
   if (phase === 'done') return null
   return (
@@ -49,7 +53,7 @@ export default function Intro() {
       <div className="intro-mark">
         <svg viewBox="0 0 32 32" className="intro-logo">
           <circle className="intro-ping" cx="16" cy="8" r="4.2" />
-          <circle className="intro-ping" cx="16" cy="8" r="4.2" style={{ animationDelay: '0.8s' }} />
+          <circle className="intro-ping" cx="16" cy="8" r="4.2" style={{ animationDelay: '0.5s' }} />
           <path className="intro-wave" style={{ '--i': 0 }} d="M22.93 12 A8 8 0 0 1 9.07 12" />
           <path className="intro-wave" style={{ '--i': 1 }} strokeOpacity=".55" d="M27.26 14.5 A13 13 0 0 1 4.74 14.5" />
           <path className="intro-wave" style={{ '--i': 2 }} strokeOpacity=".25" d="M30.72 16.5 A17 17 0 0 1 1.28 16.5" />

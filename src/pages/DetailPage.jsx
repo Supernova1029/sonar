@@ -763,7 +763,7 @@ function MiniMap({ report: r, others = [] }) {
           eventHandlers={{ click: () => navigate(`/laporan/${o.code}`) }}
         />
       ))}
-      <Marker position={[r.lat, r.lng]} icon={pinIcon(r.depth_m, r.status, true)} zIndexOffset={1000} />
+      <Marker position={[r.lat, r.lng]} icon={pinIcon(r.depth_m, r.status, true)} title="Lokasi laporan ini" zIndexOffset={1000} />
     </MapContainer>
   )
 }

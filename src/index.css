@@ -309,23 +309,28 @@ html[data-gerak="tenang"] *, html[data-gerak="tenang"] *::before, html[data-gera
 .intro {
   position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; cursor: pointer;
   background: radial-gradient(120% 85% at 50% 38%, var(--color-deep-850), var(--color-deep-950) 72%);
-  transition: opacity 0.55s ease, visibility 0.55s;
+  transition: opacity 0.3s ease, visibility 0.3s;
+  /* Memudar lewat CSS, bukan menunggu timer JS: saat halaman pertama dimuat, browser bisa sibuk menggambar
+     hingga satu detik lebih dan timer ikut tertunda. Animasi opacity tetap jalan di compositor. Harus sama
+     dengan HOLD dan FADE di Intro.jsx. */
+  animation: intro-hide 0.3s ease 0.85s forwards;
 }
+@keyframes intro-hide { to { opacity: 0; visibility: hidden; pointer-events: none; } }
 .intro-out { opacity: 0; visibility: hidden; }
-.intro-mark { display: flex; flex-direction: column; align-items: center; transition: transform 0.55s cubic-bezier(0.4, 0, 0.2, 1); }
+.intro-mark { display: flex; flex-direction: column; align-items: center; transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
 .intro-out .intro-mark { transform: translateY(-16px) scale(0.96); }
 .intro-logo { width: 116px; height: 116px; overflow: visible; }
 /* Pelampung jatuh dan memantul sedikit di permukaan air. */
 .intro-buoy {
   fill: #ff5a1f; transform-box: fill-box; transform-origin: center;
-  animation: intro-drop 0.6s cubic-bezier(0.3, 1.45, 0.5, 1) both;
+  animation: intro-drop 0.4s cubic-bezier(0.3, 1.45, 0.5, 1) both;
 }
 @keyframes intro-drop { from { transform: translateY(-22px) scale(0.5); opacity: 0; } to { transform: none; opacity: 1; } }
 /* Gelombang memancar dari pelampung ke bawah, satu per satu. */
 .intro-wave {
   fill: none; stroke: var(--color-ink); stroke-width: 2.6; stroke-linecap: round;
   transform-box: view-box; transform-origin: 16px 8px;
-  animation: intro-wave 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(0.45s + var(--i) * 0.14s);
+  animation: intro-wave 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: calc(0.25s + var(--i) * 0.08s);
 }
 /* Mulai dari 0.65: busur terkecil (jari-jari 8) sudah di luar pelampung (jari-jari 4.2), tidak menumpuk. */
 @keyframes intro-wave { from { transform: scale(0.65); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -333,16 +338,16 @@ html[data-gerak="tenang"] *, html[data-gerak="tenang"] *::before, html[data-gera
 .intro-ping {
   fill: none; stroke: #ff5a1f; stroke-width: 1.5px; vector-effect: non-scaling-stroke; /* garis tetap tipis saat membesar */
   transform-box: fill-box; transform-origin: center; opacity: 0;
-  animation: intro-ping 1.2s cubic-bezier(0.2, 0.6, 0.3, 1) 0.5s both;
+  animation: intro-ping 0.85s cubic-bezier(0.2, 0.6, 0.3, 1) 0.25s both;
 }
 @keyframes intro-ping { from { transform: scale(1); opacity: 0.8; } to { transform: scale(6); opacity: 0; } }
 .intro-word {
   margin-top: 18px; font-family: var(--font-display); font-weight: 700; font-size: 60px; line-height: 1; color: var(--color-ink);
-  animation: intro-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.75s both;
+  animation: intro-rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) 0.4s both;
 }
 .intro-tag {
   margin-top: 10px; font-size: 16px; color: var(--color-ink-2);
-  animation: intro-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 0.95s both;
+  animation: intro-rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) 0.5s both;
 }
 @keyframes intro-rise { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
 /* Selama layar pembuka tampil, animasi masuk halaman di baliknya ditahan dulu. */

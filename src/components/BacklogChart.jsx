@@ -126,6 +126,7 @@ export default function BacklogChart({ points }) {
               height={plotH}
               fill="transparent"
               tabIndex={0}
+              role="img"
               aria-label={`Minggu sampai ${dayMonth.format(p.end)}: ${p.open} belum selesai, ${p.masuk} masuk, ${p.selesai} selesai`}
               onFocus={() => setHover(i)}
               onBlur={() => setHover(null)}

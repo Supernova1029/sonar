@@ -72,7 +72,8 @@ export async function makeStory(r, url) {
   const px = M
   const py = 210
   const pw = W - 2 * M
-  const ph = Math.round((pw * 3) / 4)
+  // Tidak setinggi 4:3: bagian bawah layar Story tertutup kolom balasan, jadi QR harus naik.
+  const ph = 600
   ctx.save()
   roundRect(ctx, px, py, pw, ph, 28)
   ctx.clip()
@@ -89,7 +90,7 @@ export async function makeStory(r, url) {
   ctx.restore()
 
   // Kategori dan kode.
-  let y = py + ph + 96
+  let y = py + ph + 90
   ctx.fillStyle = INK
   ctx.font = '700 80px "Barlow Condensed", sans-serif'
   for (const line of wrap(ctx, r.category_label, pw).slice(0, 2)) {
@@ -103,14 +104,14 @@ export async function makeStory(r, url) {
   ctx.fill()
   ctx.fillStyle = INK
   ctx.fillText(r.code, M + 18, y + 24)
-  y += 130
+  y += 116
 
   // Angka utama: kedalaman (belum selesai) atau lama penanganan (selesai).
   const days = Math.max(0, Number(r.days_open) || 0)
   ctx.fillStyle = INK2
   ctx.font = '600 32px "Barlow", sans-serif'
   ctx.fillText(done ? 'Sudah ditangani' : 'Kedalaman laporan', M, y)
-  y += 128
+  y += 118
   ctx.fillStyle = INK
   ctx.font = '700 140px "Barlow Condensed", sans-serif'
   const big = done ? `${nf1.format(days)} hari` : formatDepth(r.depth_m)
@@ -130,7 +131,7 @@ export async function makeStory(r, url) {
     ctx.fillStyle = zone.ink
     ctx.fillText(zone.name, zx + 20, y - 23)
   }
-  y += 62
+  y += 58
   ctx.fillStyle = INK2
   ctx.font = '400 34px "Barlow", sans-serif'
   const people = 1 + (Number(r.support_count) || 0)
@@ -140,9 +141,10 @@ export async function makeStory(r, url) {
     y,
   )
 
-  // Kaki: kartu QR dan ajakan.
-  const qrBox = 300
-  const qy = H - M - 64 - qrBox
+  // Kartu QR dan ajakan, tepat di bawah angka. Di Instagram/WhatsApp, ±250 px terbawah tertutup kolom balasan,
+  // jadi QR harus selesai di atas y ≈ 1650 agar tetap bisa dipindai.
+  const qrBox = 264
+  const qy = y + 64
   ctx.fillStyle = '#ffffff'
   roundRect(ctx, M, qy, qrBox, qrBox, 20)
   ctx.fill()

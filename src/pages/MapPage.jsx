@@ -166,6 +166,7 @@ export default function MapPage() {
                 key={r.id}
                 position={[r.lat, r.lng]}
                 icon={pinIcon(r.depth_m, r.status, r.id === selectedId)}
+                title={`${r.category_label} (${r.code})`}
                 eventHandlers={{ click: () => setSelectedId(r.id) }}
               >
                 <Popup>

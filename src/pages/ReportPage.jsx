@@ -205,6 +205,7 @@ export default function ReportPage() {
                   <Marker
                     position={[pin.lat, pin.lng]}
                     icon={meIcon}
+                    title="Titik laporanmu (bisa digeser)"
                     draggable
                     eventHandlers={{ dragend: (e) => movePin(e.target.getLatLng()) }}
                   />
@@ -212,7 +213,7 @@ export default function ReportPage() {
               )}
               {scan.state === 'done' &&
                 scan.results.map((r) => (
-                  <Marker key={r.id} position={[r.lat, r.lng]} icon={pinIcon(r.depth_m, r.status)}>
+                  <Marker key={r.id} position={[r.lat, r.lng]} icon={pinIcon(r.depth_m, r.status)} title={`${r.category_label} (${r.code})`}>
                     <Tooltip permanent direction="top" className="sonar-distance">
                       {formatDistance(r.distance_m)}
                     </Tooltip>
