@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { createElement, useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { BellRing, CircleCheck, RotateCcw, ThumbsUp, Wrench, X } from 'lucide-react'
 import { isConfigured, supabase } from '../lib/supabase.js'
@@ -125,12 +125,11 @@ function Toast({ item: k, onClose }) {
     const t = setTimeout(() => onClose(k.id), 9000)
     return () => clearTimeout(t)
   }, [k.id, onClose])
-  const Icon = iconOf(k)
   return (
     <div className="rise-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-md border border-line bg-deep-800 p-3 pr-2 shadow-[0_10px_30px_rgb(2_9_17/0.55)]">
       <span className="relative mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-deep-950">
         <span className="absolute inset-0 animate-sonar-ping rounded-full border-2 border-sonar-400 [animation-iteration-count:2]" aria-hidden="true" />
-        <Icon className="size-4 text-sonar-300" aria-hidden="true" />
+        {createElement(iconOf(k), { className: 'size-4 text-sonar-300', 'aria-hidden': true })}
       </span>
       <div className="min-w-0 flex-1 text-[14px] leading-snug">
         <p className="font-semibold text-ink">

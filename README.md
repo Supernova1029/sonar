@@ -110,6 +110,10 @@ npm install
 npm run dev
 ```
 
+Uji otomatis (`npm test`) memeriksa rumus kedalaman (termasuk kecocokannya dengan rumus di database), surat
+aduan, data terbuka CSV/GeoJSON, grafik tunggakan, zona rawan, dan saran foto. `npm run lint` memeriksa kode dengan
+ESLint. Keduanya juga dijalankan GitHub Actions di setiap push.
+
 ## Kredit foto
 
 Foto di laporan simulasi diambil dari Wikimedia Commons, jadi bukan foto lokasi asli di Tembalang. Fotonya saya

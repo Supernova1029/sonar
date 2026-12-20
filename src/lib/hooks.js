@@ -7,7 +7,7 @@ export function useAsync(fn, deps = []) {
   const [state, setState] = useState({ data: null, error: null, loading: true })
   const seq = useRef(0)
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // deps sengaja diteruskan dari pemanggil (seperti useEffect), jadi tidak bisa diperiksa otomatis.
   const run = useCallback(async (silent = false) => {
     const id = ++seq.current
     if (!silent) setState((s) => ({ ...s, loading: true, error: null }))
@@ -17,7 +17,7 @@ export function useAsync(fn, deps = []) {
     } catch (error) {
       if (id === seq.current) setState((s) => ({ data: silent ? s.data : null, error, loading: false }))
     }
-  }, deps)
+  }, deps) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     run()
