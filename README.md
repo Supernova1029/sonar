@@ -143,3 +143,8 @@ untuk laporan simulasi yang selesai. Kreditnya juga tampil di halaman detail lap
 | [bukti-kabel](https://commons.wikimedia.org/wiki/File:Powerlines_at_the_crossroads.jpg) | W.carter | CC0 |
 
 Hasil potongan dan kompresi foto berlisensi CC BY-SA dibagikan dengan lisensi yang sama.
+
+## Lisensi
+
+Kode Sonar berlisensi MIT, lihat [LICENSE](LICENSE). Lisensi itu tidak mencakup foto di `public/seed/`,
+yang mengikuti lisensi di tabel kredit foto, dan model MobileCLIP-S0, yang mengikuti lisensi Apple.
